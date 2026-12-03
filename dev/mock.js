@@ -42,6 +42,9 @@ Q.prototype.then=function(res,rej){
   if(this.op==='update'){rows.forEach(function(r){Object.assign(r,this.upd);}.bind(this));window.__calls.push(['update',this.t,this.upd]);data=this.sel?rows.slice():null;}
   else{if(this.t==='notification_reads')rows=rows.filter(function(r){return r.user_id===session.uid;});
     if(this.t==='leaves'&&session.role!=='admin')rows=rows.filter(function(r){return r.emp===session.uid;});
+    // เหมือน RLS จริง: พนักงานเห็นเฉพาะลงเวลาของตัวเอง และหยุด/ทำแทนที่เกี่ยวกับตัวเอง
+    if(this.t==='attendance'&&session.role!=='admin')rows=rows.filter(function(r){return r.emp===session.uid;});
+    if(this.t==='overrides'&&session.role!=='admin')rows=rows.filter(function(r){return r.cover===session.uid||(typeof regOf==='function'&&regOf(db,r.work_date,r.shift_id)===session.uid);});
     if(this.ord){var k=this.ord[0],a=this.ord[1];rows=rows.slice().sort(function(x,y){return (x[k]>y[k]?1:x[k]<y[k]?-1:0)*(a?1:-1);});}
     if(this.lim)rows=rows.slice(0,this.lim);if(this.rng)rows=rows.slice(this.rng[0],this.rng[1]+1);data=this.single?(rows[0]||null):rows.slice();}
   return Promise.resolve({data:data,error:null}).then(res,rej);};

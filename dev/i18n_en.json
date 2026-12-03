@@ -1495,5 +1495,21 @@
 "สแกนตำแหน่งตอนนี้": "Scan location now",
 "หยาบ": "Rough",
 "หยาบมาก": "Very rough",
-"แม่นยำมาก": "Very accurate"
+"แม่นยำมาก": "Very accurate",
+" <span class=\"chip late\">สาย ": " <span class=\"chip late\">Late ",
+" · เห็นเฉพาะกะของคุณ": " · only your shifts are shown",
+"\">สัปดาห์</button></div>": "\">Week</button></div>",
+"\">เดือน</button><button data-act=\"ms-mode\" data-m=\"week\" aria-pressed=\"": "\">Month</button><button data-act=\"ms-mode\" data-m=\"week\" aria-pressed=\"",
+"<div class=\"row\"><button class=\"btn sec sm\" data-act=\"ms-nav\" data-n=\"-1\" aria-label=\"ก่อนหน้า\">‹</button><button class=\"btn sec sm\" data-act=\"ms-today\">วันนี้</button><button class=\"btn sec sm\" data-act=\"ms-nav\" data-n=\"1\" aria-label=\"ถัดไป\">›</button></div>": "<div class=\"row\"><button class=\"btn sec sm\" data-act=\"ms-nav\" data-n=\"-1\" aria-label=\"Previous\">‹</button><button class=\"btn sec sm\" data-act=\"ms-today\">Today</button><button class=\"btn sec sm\" data-act=\"ms-nav\" data-n=\"1\" aria-label=\"Next\">›</button></div>",
+"<div class=\"seg\" role=\"group\" aria-label=\"มุมมอง\"><button data-act=\"ms-mode\" data-m=\"month\" aria-pressed=\"": "<div class=\"seg\" role=\"group\" aria-label=\"View\"><button data-act=\"ms-mode\" data-m=\"month\" aria-pressed=\"",
+"<div class=\"stack\"><div><h1>ตารางกะของฉัน</h1><p class=\"muted\">": "<div class=\"stack\"><div><h1>My schedule</h1><p class=\"muted\">",
+"<p class=\"muted small\"><span class=\"mschip\">ทำงาน</span> <span class=\"mschip cov\">ทำแทน / สลับ / ฉุกเฉิน</span> <span class=\"mschip off\">หยุด / ลา</span></p>": "<p class=\"muted small\"><span class=\"mschip\">Working</span> <span class=\"mschip cov\">Cover / swap / emergency</span> <span class=\"mschip off\">Off / leave</span></p>",
+"<p class=\"muted small\">ไม่ต้องเข้างานกะนี้</p>": "<p class=\"muted small\">You don't work this shift</p>",
+"<p class=\"muted small\">ไม่มีบันทึกเวลา</p>": "<p class=\"muted small\">No check-in record</p>",
+"<p class=\"small tnum\">เข้า ": "<p class=\"small tnum\">In ",
+"<span class=\"chip off\">หยุด</span>": "<span class=\"chip off\">Off</span>",
+"<span class=\"chip\">ทำแทน</span>": "<span class=\"chip\">Covering</span>",
+"กะฉุกเฉิน": "Emergency shift",
+"วันหยุด: ": "Holiday: ",
+"ไม่มีกะของคุณในวันนี้": "You have no shift this day"
 }

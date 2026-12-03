@@ -31,7 +31,7 @@ dev/                                            ← ต้นฉบับ + เ�
   supabase/                    SQL ที่เคยใช้ + Edge Function admin-users
 ```
 
-ลำดับ build: ดูใน `build_all.sh` (patch_detail → … → patch_order → patch_profile → … → patch_ui2 → patch_leaveq → patch_gear → patch_avatar → patch_stats → patch_fx → patch_r4 → patch_geotest → build_prod → i18n → make_preview)
+ลำดับ build: ดูใน `build_all.sh` (patch_detail → … → patch_order → patch_profile → … → patch_ui2 → patch_leaveq → patch_gear → patch_avatar → patch_stats → patch_fx → patch_r4 → patch_geotest → patch_mysched → build_prod → i18n → make_preview)
 (`patch_detail.py` สร้าง `app_src.html` ใหม่จาก `app_src_before_detail.html` ทุกครั้ง)
 
 ## ขั้นตอนทำงาน
@@ -84,6 +84,7 @@ dev/                                            ← ต้นฉบับ + เ�
 - **ถามยืนยันก่อนทุกปุ่ม ส่ง/อนุมัติ/บันทึก** (`prod/p_confirm.js` วางต้นสคริปต์ ดักแบบ capture ด้วย `CF_ACTS`, หน้าต่าง `#cfbox` ปุ่ม `[data-cf=yes|no]`) · ส่งคำขอลา/ลาแทน ตรวจข้อมูลก่อนแล้วค่อยถาม (`askConfirm`) · ปุ่มเพิ่มใหม่ที่บันทึกข้อมูล ต้องใส่ใน `CF_ACTS` · เทสต์ที่กดปุ่มเหล่านี้ต้องกด `#cfbox [data-cf=yes]` ต่อ
 - ลูกเล่น (`prod/p_fx.js`): KPI นับขึ้น + กราฟวิ่ง (`animMain` เฉพาะตอนเปิดหน้า/เปลี่ยนช่วง) · กระดิ่งขยับ (`bellRing`) · toast สำเร็จ `toast(t,b,'ok')` · ล็อกอินผิด สั่น+แดง (`loginShake`) · คำขอลามีขั้นตอน (`lvFlow`) · เทสต์ `tfx`
 - วันลา (`prod/p_leaveq.js`, ตาราง `leave_quota` + `leave_quota_log`, ค่าตั้งต้น `settings.q_vac/q_per/q_sick`): สิทธิ์รายคนต่อปี `leave_quota_of` · ปรับ `admin_set_quota` (set/add) · ผู้ดูแลลาแทน `admin_request_leave` (ต้องมีเหตุผล, `leaves.by_admin`) · พักร้อน/ลากิจ เริ่มได้ตั้งแต่วันนี้ · ลาป่วยเริ่มได้เฉพาะวันนี้ ≤ 3 วัน · เลือกวันเริ่ม + จำนวนวัน · เมนูชื่อ "ลา" · รายงานมีการ์ดสิทธิ์คงเหลือ (`#lvBal`) · เทสต์ `tleave`
+- **พนักงานเห็นเฉพาะกะของตัวเอง**: หน้าตารางกะของพนักงาน = "ตารางกะของฉัน" (`prod/p_mysched.js`, `viewMySched`, เดือน/สัปดาห์ · กดวันดูเวลาเข้า-ออกของตัวเอง) · ทำแทน/หยุดไม่บอกชื่อคนอื่น · ฐานข้อมูล (migration staff_own_only): `attendance` อ่านได้เฉพาะของตัวเอง, `overrides` เฉพาะแถวที่ตัวเองเป็นผู้ทำแทนหรือเจ้าของกะ (`regular_of`) · ผู้ดูแลเห็นทั้งหมด · mock จำลองกฎเดียวกัน · เทสต์ `tmysched`
 - รายงาน › สถิติ: เลือก "ดูของ" ทุกคน/คนเดียว (`dashEmp`) กราฟพฤติกรรมเป็นของคนนั้น กราฟเปรียบเทียบยังแสดงทุกคนแต่คนอื่นจาง · ช่วงเวลา 7/30/90/180 วัน/1 ปี/กำหนดเอง ≤ 366 วัน (`dashDays`, `dashTo`, `dashCustom`, `dsFrom/dsTo`) · เกิน 92 วันกราฟรายวันรวมเป็นรายสัปดาห์ (`weekly`) · ปกติโหลดข้อมูลย้อนหลัง 130 วัน ช่วงยาวโหลดเพิ่มเอง (`histDays`) · ตารางกะเปิดมาเป็นมุมมองเดือน
 - สำรองข้อมูลทั้งหมดเป็น Excel (`prod/p_r4.js`, การ์ด `bkCard` ใน Admin tool › นำเข้า/ส่งออก): ดึงทุกตารางแบบแบ่งหน้า (`range`) ชีตละหมวด ไม่รวม avatar/prefs · เทสต์ `tr4`
 - ทดสอบตำแหน่ง (`prod/p_geotest.js`, การ์ด `geoTestCard` ใน Admin tool › ทดสอบ): สแกนแบบเดียวกับตอนลงเวลา แสดงสถานที่/พิกัด/ความแม่นยำ/สิทธิ์ ไม่บันทึก · เทสต์ `tgeot`
