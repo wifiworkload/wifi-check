@@ -7,7 +7,7 @@ def rep(a,b,count=1):
     n=s.count(a);assert n==count,(n,a[:100]);s=s.replace(a,b)
 rep("function viewSchedule(){\n","/* ---------- ตารางกะของพนักงาน ---------- */\n"+open(S+'prod/p_mysched.js',encoding='utf-8').read()+"function viewSchedule(){\n  if(me.role!=='admin')return viewMySched(); // พนักงานเห็นเฉพาะกะของตัวเอง\n")
 rep("(r.kind==='cover'?'<span class=\"chip\">ทำแทน '+esc(fn(r.other))+'</span>':'<span class=\"chip off\">หยุด · '+esc(fn(r.other))+' ทำแทน</span>')",
-    "(me.role!=='admin'&&r.kind==='cover'?'<span class=\"chip\">ทำแทน</span>':r.kind==='cover'?'<span class=\"chip\">ทำแทน '+esc(fn(r.other))+'</span>':r.other?'<span class=\"chip off\">หยุด · '+esc(fn(r.other))+' ทำแทน</span>':'<span class=\"chip off\">หยุด</span>')")
+    "(me.role!=='admin'&&r.kind==='cover'?'<span class=\"chip\">ทำแทน</span>':r.kind==='cover'?'<span class=\"chip\">ทำแทน '+esc(fn(r.other))+'</span>':r.other&&(me.role==='admin'||ST().showCover)?'<span class=\"chip off\">หยุด · '+esc(fn(r.other))+' ทำแทน</span>':'<span class=\"chip off\">หยุด</span>')")
 css="""
 /* ตารางกะของฉัน (พนักงาน) */
 .msgrid{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}

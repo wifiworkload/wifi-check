@@ -8,7 +8,7 @@ function myEntries(d){
   SHIFTS.forEach(function(s){
     var sl=slot(d,s);if(!sl)return;
     if(sl.working&&sl.working.id===me.id)out.push({s:s,kind:sl.off?(sl.kind==='swap'?'swap':sl.kind==='flex'||s.id==='A5'?'flex':'cover'):'own'});
-    else if(sl.off&&sl.regular&&sl.regular.id===me.id)out.push({s:s,kind:'off',why:LEAVE_TH[sl.kind]?LEAVE_TH[sl.kind]:sl.kind==='swap'?'สลับกะ':'หยุด',by:sl.cover||null});
+    else if(sl.off&&sl.regular&&sl.regular.id===me.id)out.push({s:s,kind:'off',why:LEAVE_TH[sl.kind]?LEAVE_TH[sl.kind]:sl.kind==='swap'?'สลับกะ':'หยุด',by:sl.cover||null,hide:!ST().showCover});
   });
   return out;
 }
@@ -26,7 +26,7 @@ function msDetail(d){
     var a=x.kind==='off'?null:myAtt(d,x.s);
     return '<div class="msd'+(x.kind==='off'?' off':'')+'"><div class="row between"><b class="tnum">'+shiftLabel(x.s)+'</b><span class="chip '+(x.kind==='off'?'off':x.kind==='own'?'mute':'')+'">'+esc(msLabel(x))+'</span></div>'+
       (a?'<p class="small tnum">เข้า '+fmtHM(a.in)+(a.lateFlag?' <span class="chip late">สาย '+a.late+' นาที</span>':'')+' · ออก '+(a.out?fmtHM(a.out)+(a.earlyFlag?' <span class="chip late">ออกก่อน '+a.early+' นาที</span>':''):'ยังไม่ออก')+'</p>'
-         :x.kind==='off'?'<p class="small">ไม่ต้องเข้างานกะนี้ · '+(x.by?'ผู้ทำแทน: <b>'+esc(x.by.name)+'</b>':'<span class="muted">ยังไม่มีผู้ทำแทน</span>')+'</p>':(d<bkk(now()).date?'<p class="muted small">ไม่มีบันทึกเวลา</p>':''))+'</div>';
+         :x.kind==='off'?'<p class="small">ไม่ต้องเข้างานกะนี้'+(x.hide?'':' · ')+(x.hide?'':x.by?'ผู้ทำแทน: <b>'+esc(x.by.name)+'</b>':'<span class="muted">ยังไม่มีผู้ทำแทน</span>')+'</p>':(d<bkk(now()).date?'<p class="muted small">ไม่มีบันทึกเวลา</p>':''))+'</div>';
   }).join('');
   if(!body)body='<p class="muted">'+(hn?'วันหยุด: '+esc(hn):'ไม่มีกะของคุณในวันนี้')+'</p>';
   return '<section class="card stack" id="msDet"><h2>'+esc(thDate(d,{weekday:'long',day:'numeric',month:'long',year:'numeric'}))+'</h2>'+body+'</section>';
@@ -45,14 +45,14 @@ function viewMySched(){
     var cells=monthGrid(m0).map(function(d){
       if(d.slice(0,7)!==m0)return '<span class="mscell pad"></span>';
       var es=myEntries(d),na=me.team!=='OPS'&&teamDayIdx(me.team,d)<0&&!es.length,hn=me.team==='A'?holName(d):'';
-      return '<button type="button" class="mscell'+(na?' na':'')+(d===today?' tod':'')+(d===msDay?' sel':'')+(es.length?' has':'')+'" data-act="ms-pick" data-d="'+d+'" aria-pressed="'+(d===msDay)+'" aria-label="'+esc(dayShort(d))+(es.length?' · '+es.map(function(x){return shiftLabel(x.s)+' '+msLabel(x)+(x.kind==='off'&&x.by?' ('+x.by.name+' ทำแทน)':'');}).join(', '):'')+'">'+
+      return '<button type="button" class="mscell'+(na?' na':'')+(d===today?' tod':'')+(d===msDay?' sel':'')+(es.length?' has':'')+'" data-act="ms-pick" data-d="'+d+'" aria-pressed="'+(d===msDay)+'" aria-label="'+esc(dayShort(d))+(es.length?' · '+es.map(function(x){return shiftLabel(x.s)+' '+msLabel(x)+(x.kind==='off'&&x.by&&!x.hide?' ('+x.by.name+' ทำแทน)':'');}).join(', '):'')+'">'+
         '<span class="msn">'+(+d.slice(8))+'</span>'+es.map(msChip).join('')+(hn&&!es.length?'<span class="mshol">'+esc(hn)+'</span>':'')+'</button>';
     }).join('');
     body='<div class="msgrid msh">'+WEEK_ORDER.map(function(w){return '<span>'+DOW_S[w].replace('.','')+'</span>';}).join('')+'</div><div class="msgrid">'+cells+'</div>';
   }else{
     var w0=mondayOf(A);title=thDate(w0,{day:'numeric',month:'short'})+' – '+thDate(addDays(w0,6),{day:'numeric',month:'short',year:'numeric'});
     body='<div class="list">'+[0,1,2,3,4,5,6].map(function(i){var d=addDays(w0,i),es=myEntries(d),hn=me.team==='A'?holName(d):'';
-      return '<button type="button" class="li lib mswk'+(d===today?' tod':'')+(d===msDay?' sel':'')+'" data-act="ms-pick" data-d="'+d+'"><span class="when">'+esc(dayShort(d))+'</span><span class="row" style="gap:6px;justify-content:flex-end">'+(es.map(function(x){return msChip(x)+(x.kind==='off'&&x.by?'<span class="small muted">'+esc(fn(x.by))+' ทำแทน</span>':'');}).join('')||'<span class="muted small">'+(hn?esc(hn):'ไม่มีกะ')+'</span>')+'</span></button>';}).join('')+'</div>';
+      return '<button type="button" class="li lib mswk'+(d===today?' tod':'')+(d===msDay?' sel':'')+'" data-act="ms-pick" data-d="'+d+'"><span class="when">'+esc(dayShort(d))+'</span><span class="row" style="gap:6px;justify-content:flex-end">'+(es.map(function(x){return msChip(x)+(x.kind==='off'&&x.by&&!x.hide?'<span class="small muted">'+esc(fn(x.by))+' ทำแทน</span>':'');}).join('')||'<span class="muted small">'+(hn?esc(hn):'ไม่มีกะ')+'</span>')+'</span></button>';}).join('')+'</div>';
   }
   return '<div class="stack"><div><h1>ตารางกะของฉัน</h1><p class="muted">'+esc(sub)+'</p></div>'+
     '<div class="row between">'+seg+nav+'</div><div class="row between mstop">'+pick+(msMode==='week'?'<b>'+esc(title)+'</b>':'')+'</div>'+

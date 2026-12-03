@@ -3,7 +3,7 @@ var CFG=window.APP_CONFIG||{};
 var sb=null;
 try{sb=window.supabase.createClient(CFG.SUPABASE_URL,CFG.SUPABASE_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:false}});}catch(e){sb=null;}
 var busy=false,loginMsg='',lastNoteTs=0,loaded=false,curUid=null;
-function emptyState(){return {settings:{openBefore:30,lateAfter:30,q:{vac:10,per:3,sick:30},allowAvatar:false,allowName:false},quota:{},quotaLog:[],employees:[],overrides:{},attendance:[],notifications:[],leaves:[],locs:{},holidays:{}};}
+function emptyState(){return {settings:{openBefore:30,lateAfter:30,q:{vac:10,per:3,sick:30},allowAvatar:false,allowName:false,showCover:true},quota:{},quotaLog:[],employees:[],overrides:{},attendance:[],notifications:[],leaves:[],locs:{},holidays:{}};}
 function save(){}
 function lsGet(k){try{return localStorage.getItem(k);}catch(e){return null;}}
 function lsSet(k,v){try{localStorage.setItem(k,v);}catch(e){}}
@@ -70,7 +70,7 @@ async function loadAll(){
   if(q[0].data)clockOffset=Date.parse(q[0].data)-Date.now();
   var S=emptyState();
   S.employees=(q[1].data||[]).map(mapEmp);
-  if(q[2].data){var sd0=q[2].data;S.settings={openBefore:sd0.open_before,lateAfter:sd0.late_after,q:{vac:sd0.q_vac==null?10:sd0.q_vac,per:sd0.q_per==null?3:sd0.q_per,sick:sd0.q_sick==null?30:sd0.q_sick},allowAvatar:!!sd0.allow_avatar,allowName:!!sd0.allow_name};}
+  if(q[2].data){var sd0=q[2].data;S.settings={openBefore:sd0.open_before,lateAfter:sd0.late_after,q:{vac:sd0.q_vac==null?10:sd0.q_vac,per:sd0.q_per==null?3:sd0.q_per,sick:sd0.q_sick==null?30:sd0.q_sick},allowAvatar:!!sd0.allow_avatar,allowName:!!sd0.allow_name,showCover:sd0.show_cover!==false};}
   (q[3].data||[]).forEach(function(o){S.overrides[o.work_date+'|'+o.shift_id]={off:true,cover:o.cover,note:o.note||'',kind:o.kind||'',leave:o.leave_id,by:o.set_by,ts:Date.parse(o.set_at)};});
   S.attendance=(q[4].data||[]).map(function(a){return {id:a.id,emp:a.emp,date:a.work_date,shift:a.shift_id,in:Date.parse(a.check_in),out:a.check_out?Date.parse(a.check_out):null,late:a.late_min,lateFlag:a.late_flag,early:a.early_min,earlyFlag:a.early_flag,cover:a.is_cover,byAdmin:a.by_admin||null,adminNote:a.admin_note||''};});
   S.leaves=(q[5].data||[]).map(function(l){return {id:l.id,emp:l.emp,type:l.type,from:l.from_date,to:l.to_date,days:l.days,reason:l.reason||'',status:l.status,note:l.note||'',by:l.decided_by,decidedTs:l.decided_at?Date.parse(l.decided_at):null,ts:Date.parse(l.created_at),byAdmin:l.by_admin||null};});

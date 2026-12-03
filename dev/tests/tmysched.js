@@ -54,6 +54,18 @@ ok(await p.evaluate(()=>!document.activeElement||document.activeElement.id!=='ms
 await p.click('[data-act=ms-mode][data-m=week]');await p.waitForTimeout(150);
 ok((await p.textContent('#main')).includes('มี.ค. 2570')||(await p.textContent('#main')).includes('มี.ค.'),'week view follows chosen month');
 await logout();
+// ผู้ดูแลปิดสวิตช์ "ให้เห็นชื่อผู้ทำแทน" → พนักงานเห็นแค่ว่าหยุด
+await login('admin','Admin@2026');await p.click('#nav [data-v=profile]');await p.waitForTimeout(200);
+ok(await p.$('[data-act=perm-set][data-k=cover][aria-checked=true]')!==null,'admin: cover-name switch is on by default');
+await p.click('[data-act=perm-set][data-k=cover]');await p.waitForTimeout(250);
+ok(await p.evaluate(()=>window.__mockdb.settings[0].show_cover===false)&&await p.$('[data-act=perm-set][data-k=cover][aria-checked=false]')!==null,'admin turns it off');
+await logout();
+await login('malee','Temp1234!');await p.click('#nav [data-v=schedule]');await p.waitForTimeout(200);await p.click('[data-act=ms-mode][data-m=month]');await p.click('[data-act=ms-today]');await p.waitForTimeout(150);
+await p.click('.mscell[data-d="'+cell[0]+'"]');await p.waitForTimeout(150);
+ok(!(await p.textContent('#main')).includes('อนันต์')&&(await p.textContent('#msDet')).includes('ไม่ต้องเข้างานกะนี้'),'switch off: day off shows no cover name');
+await p.click('#nav [data-v=home]');await p.waitForTimeout(200);
+ok(!(await p.textContent('#main')).includes('อนันต์')&&(await p.textContent('#main')).includes('หยุด'),'switch off: home shows only "off"');
+await logout();
 // ผู้ดูแลยังเห็นทั้งทีม
 await login('admin','Admin@2026');await p.click('#nav [data-v=schedule]');await p.waitForTimeout(250);
 ok((await p.textContent('#main h1')).trim()==='ตารางกะ'&&(await p.textContent('#main')).includes('สมชาย')&&(await p.textContent('#main')).includes('มาลี'),'admin still sees whole team schedule');
