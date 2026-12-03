@@ -1511,5 +1511,10 @@
 "<span class=\"chip\">ทำแทน</span>": "<span class=\"chip\">Covering</span>",
 "กะฉุกเฉิน": "Emergency shift",
 "วันหยุด: ": "Holiday: ",
-"ไม่มีกะของคุณในวันนี้": "You have no shift this day"
+"ไม่มีกะของคุณในวันนี้": "You have no shift this day",
+" ทำแทน)": " covering)",
+"<label class=\"mspick\"><span class=\"sr\">เลือกเดือน</span><select id=\"msMonth\" aria-label=\"เลือกเดือน\">": "<label class=\"mspick\"><span class=\"sr\">Choose month</span><select id=\"msMonth\" aria-label=\"Choose month\">",
+"<p class=\"small\">ไม่ต้องเข้างานกะนี้ · ": "<p class=\"small\">You don't work this shift · ",
+"<span class=\"muted\">ยังไม่มีผู้ทำแทน</span>": "<span class=\"muted\">No cover yet</span>",
+"ผู้ทำแทน: <b>": "Covered by: <b>"
 }

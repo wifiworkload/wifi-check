@@ -7,7 +7,7 @@ def rep(a,b,count=1):
     n=s.count(a);assert n==count,(n,a[:100]);s=s.replace(a,b)
 rep("function viewSchedule(){\n","/* ---------- ตารางกะของพนักงาน ---------- */\n"+open(S+'prod/p_mysched.js',encoding='utf-8').read()+"function viewSchedule(){\n  if(me.role!=='admin')return viewMySched(); // พนักงานเห็นเฉพาะกะของตัวเอง\n")
 rep("(r.kind==='cover'?'<span class=\"chip\">ทำแทน '+esc(fn(r.other))+'</span>':'<span class=\"chip off\">หยุด · '+esc(fn(r.other))+' ทำแทน</span>')",
-    "(me.role!=='admin'?(r.kind==='cover'?'<span class=\"chip\">ทำแทน</span>':'<span class=\"chip off\">หยุด</span>'):r.kind==='cover'?'<span class=\"chip\">ทำแทน '+esc(fn(r.other))+'</span>':'<span class=\"chip off\">หยุด · '+esc(fn(r.other))+' ทำแทน</span>')")
+    "(me.role!=='admin'&&r.kind==='cover'?'<span class=\"chip\">ทำแทน</span>':r.kind==='cover'?'<span class=\"chip\">ทำแทน '+esc(fn(r.other))+'</span>':r.other?'<span class=\"chip off\">หยุด · '+esc(fn(r.other))+' ทำแทน</span>':'<span class=\"chip off\">หยุด</span>')")
 css="""
 /* ตารางกะของฉัน (พนักงาน) */
 .msgrid{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}
@@ -26,6 +26,9 @@ css="""
 .msd{border:1px solid var(--line);border-radius:12px;padding:10px 12px;display:flex;flex-direction:column;gap:6px}.msd.off{background:var(--off-soft)}
 .msd p{margin:0}
 .mswk.sel{background:var(--surface-2)}.mswk.tod .when{font-weight:700}
+.mstop{align-items:center}.mspick select{width:auto;min-width:190px;font-weight:600}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.mswk .small{margin-left:6px}
 .mshol{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 @media (max-width:640px){.mscell{min-height:58px;padding:4px}.mschip{font-size:11px;padding:1px 3px;text-overflow:clip}.mschip .msl{display:none}.msgrid{gap:4px}.mshol{font-size:10px}}
 """
