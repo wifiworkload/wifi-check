@@ -1516,5 +1516,8 @@
 "<label class=\"mspick\"><span class=\"sr\">เลือกเดือน</span><select id=\"msMonth\" aria-label=\"เลือกเดือน\">": "<label class=\"mspick\"><span class=\"sr\">Choose month</span><select id=\"msMonth\" aria-label=\"Choose month\">",
 "<p class=\"small\">ไม่ต้องเข้างานกะนี้ · ": "<p class=\"small\">You don't work this shift · ",
 "<span class=\"muted\">ยังไม่มีผู้ทำแทน</span>": "<span class=\"muted\">No cover yet</span>",
-"ผู้ทำแทน: <b>": "Covered by: <b>"
+"ผู้ทำแทน: <b>": "Covered by: <b>",
+"<p class=\"small\">ไม่ต้องเข้างานกะนี้": "<p class=\"small\">You don't work this shift",
+"เปิด: พนักงานเห็นว่าใครมาทำแทนในวันที่ตัวเองหยุด/ลา · ปิด: เห็นแค่ว่าหยุด": "On: staff see who covers them on their day off/leave · Off: they only see \"off\"",
+"ให้เห็นชื่อผู้ทำแทนวันที่ตัวเองหยุด": "Show who covers their day off"
 }
