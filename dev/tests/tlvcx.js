@@ -22,4 +22,4 @@ await p.click('[data-act=theme]');await p.click('[data-act=logout-ask]');await p
 await login('admin','Admin@2026');await p.click('#nav [data-v=leaves]');await p.waitForTimeout(300);
 await p.click('[data-act=lvf][data-f=all]');await p.waitForTimeout(300);
 f=await flows();ok(f.length>=2&&f.every(x=>/cx$/.test(x.cls)),'admin "all" tab shows cancelled flows ending in cancelled ('+f.length+')');
-await b.close();if(errs.length){console.log(errs.join('\n'));process.exit(1);}console.log('PASS tlvcx');})();
+await b.close();if(errs.length){console.log(errs.join('\n'));process.exit(1);}console.log('NO ERRORS');})();
