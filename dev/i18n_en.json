@@ -1577,5 +1577,11 @@
 "แสดงตัวเลขบนไอคอนแอป": "Showing count on app icon",
 "ซ่อนตัวเลขบนไอคอนแอป": "Hiding count on app icon",
 "จำนวนแจ้งเตือนที่ยังไม่อ่าน": "Number of unread notifications",
-"ไอคอนแอปจะไม่มีตัวเลข": "The app icon will show no number"
+"ไอคอนแอปจะไม่มีตัวเลข": "The app icon will show no number",
+"กฎลงเวลา": "Check-in rules",
+"ตั้งค่าวันลา": "Leave settings",
+"ทดสอบลงเวลา": "Check-in test",
+"สำรองข้อมูล": "Backup",
+"ตั้งค่างาน": "Work settings",
+"ข้อมูล": "Data"
 }

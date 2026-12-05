@@ -15,6 +15,7 @@ var SET_IC={
   bag:'<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M3 12h18"/>',
   pin:'<path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/>',
   play:'<rect x="3" y="4" width="18" height="14" rx="2"/><path d="M10 8.5v5l4.5-2.5z"/><path d="M8 21h8"/>',
+  box:'<rect x="3" y="4" width="18" height="5" rx="1.5"/><path d="M5 9v9.5A1.5 1.5 0 0 0 6.5 20h11a1.5 1.5 0 0 0 1.5-1.5V9M10 13h4"/>',
   trash:'<path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/>'
 };
 // รหัสการ์ด → หมวด ไอคอน ชื่อ คำอธิบาย
@@ -26,12 +27,16 @@ var SET_META={
   rules:['rule','clock','กฎการลงเวลา','เวลาเปิดให้ลงเวลา และเกณฑ์สาย'],
   export:['io','down','ส่งออกตารางกะ','ดาวน์โหลดเป็น Excel'],
   import:['io','up','นำเข้าตารางกะ','จากไฟล์ Excel หรือ .csv'],
-  bk:['io','down','สำรองข้อมูลทั้งหมด','ดาวน์โหลดทุกหมวดเป็น Excel ไฟล์เดียว'],
+  bk:['io','box','สำรองข้อมูลทั้งหมด','ดาวน์โหลดทุกหมวดเป็น Excel ไฟล์เดียว'],
   geot:['test','pin','ทดสอบตำแหน่ง','สแกนดูว่าเครื่องนี้อ่านตำแหน่งได้ที่ไหน (ไม่บันทึก)'],
   sim:['test','flask','ทดสอบเข้า-ออกงาน','ลองลงเวลาแทนพนักงาน (ไม่บันทึกจริง)'],
   demo:['test','play','Mode DEMO','ให้ระบบลงเวลา/ยื่นลาแทนพนักงานประจำกะ เพื่อทดลองเป็นผู้ดูแล'],
   clr:['test','trash','ล้างข้อมูลทดสอบ','ลบข้อมูลที่ใส่ระหว่างทดสอบ']
 };
+// ชื่อสั้นบนไอคอน (ชื่อเต็ม + คำอธิบาย อยู่ใน title และหัวหน้าต่าง)
+// หัวข้อบนหน้า (รวมหลายหมวดให้หน้าสั้น ไม่ต้องเลื่อนมาก) · ปุ่มกรองยังแยกตาม SET_TABS
+var SET_SECS=[['work','ตั้งค่างาน',['shift','hol','leave','rule']],['io','ข้อมูล',['io']],['test','ทดสอบ',['test']]];
+var SET_SHORT={rota:'หมุนกะทีม A',rotab:'รอบทีม B',hol:'วันหยุด',lvq:'ตั้งค่าวันลา',rules:'กฎลงเวลา',export:'ส่งออกตารางกะ',import:'นำเข้าตารางกะ',bk:'สำรองข้อมูล',sim:'ทดสอบลงเวลา',geot:'ทดสอบตำแหน่ง',demo:'Mode DEMO',clr:'ล้างข้อมูลทดสอบ'};
 var SET_ORDER=['rota','rotab','hol','lvq','rules','export','import','bk','sim','geot','demo','clr'];
 function accIdOf(c,i){
   if(c.querySelector('[data-v="sim"]'))return 'sim';
@@ -64,15 +69,20 @@ function settingsAcc(){
     c.insertBefore(x,c.firstChild);
   });
   var head=wrap.firstElementChild;
-  var tabs=document.createElement('div');tabs.className='seg settabs';tabs.setAttribute('role','tablist');tabs.setAttribute('aria-label','หมวดการตั้งค่า');
+  var tabs=document.createElement('div');tabs.className='settabs';tabs.setAttribute('role','tablist');tabs.setAttribute('aria-label','หมวดการตั้งค่า');
   tabs.innerHTML=SET_TABS.map(function(t){return '<button type="button" role="tab" data-set-tab="'+t[0]+'" aria-selected="'+(setTab===t[0])+'"'+(setTab===t[0]?' class="on"':'')+'>'+t[1]+'</button>';}).join('');
-  var grid=document.createElement('div');grid.className='setgrid';
-  grid.innerHTML=SET_ORDER.filter(function(id){return have[id];}).map(function(id){
-    var m=SET_META[id],sub=m[3];
-    if(id==='hol'){var n=Object.keys(state.holidays||{}).filter(function(d){return d>=bkk(now()).date;}).length;sub=n+' วันข้างหน้า · '+sub;}
-    return '<div class="card stile" data-tile="'+id+'" data-grp="'+m[0]+'"><span class="stic" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">'+SET_IC[m[1]]+'</svg></span>'+
-      '<div class="grow"><b>'+m[2]+'</b><span class="muted small">'+sub+'</span></div>'+
-      '<button type="button" class="btn sm" data-set-open="'+id+'" aria-haspopup="dialog">เปิด</button></div>';
+  // ตารางไอคอนแบ่งหมวด (หัวข้อหมวด + ไอคอนวงกลม 3 ช่องต่อแถว) · กรองหมวดด้วยปุ่มด้านบน (ขึ้นบรรทัดใหม่ได้ ไม่ต้องเลื่อนข้าง)
+  var grid=document.createElement('div');grid.className='setsecs';
+  grid.innerHTML=SET_SECS.map(function(t){
+    var ids=SET_ORDER.filter(function(id){return have[id]&&t[2].indexOf(SET_META[id][0])>=0;});if(!ids.length)return '';
+    return '<section class="setsec" aria-label="'+esc(t[1])+'"><h3 class="setsech">'+t[1]+'</h3><div class="setgrid">'+ids.map(function(id){
+      var m=SET_META[id],sub=m[3],bd='';
+      if(id==='hol'){var n=Object.keys(state.holidays||{}).filter(function(d){return d>=bkk(now()).date;}).length;sub=n+' วันข้างหน้า · '+sub;}
+      if(id==='demo'&&demoActive())bd='<i class="stbd on">ON</i>';
+      return '<button type="button" class="stile" data-tile="'+id+'" data-grp="'+m[0]+'" data-set-open="'+id+'" aria-haspopup="dialog" title="'+esc(m[2]+' · '+sub)+'">'+
+        '<span class="stic" aria-hidden="true"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">'+SET_IC[m[1]]+'</svg>'+bd+'</span>'+
+        '<span class="stl">'+(SET_SHORT[id]||m[2])+'</span></button>';
+    }).join('')+'</div></section>';
   }).join('');
   var bg=document.createElement('div');bg.className='spbg';bg.setAttribute('data-acc-t','');
   wrap.insertBefore(tabs,head.nextSibling);wrap.insertBefore(grid,tabs.nextSibling);wrap.appendChild(bg);
@@ -85,6 +95,7 @@ function accPaint(){
   document.body.classList.toggle('noscroll',any);
   document.querySelectorAll('#main [data-set-tab]').forEach(function(b){var on=b.getAttribute('data-set-tab')===setTab;b.classList.toggle('on',on);b.setAttribute('aria-selected',String(on));});
   document.querySelectorAll('#main .stile').forEach(function(t){t.hidden=!(setTab==='all'||t.getAttribute('data-grp')===setTab);});
+  document.querySelectorAll('#main .setsec').forEach(function(c){c.hidden=!c.querySelector('.stile:not([hidden])');});
 }
 function accFocus(){
   var c=accOpen&&document.querySelector('#main section.spop.open');
