@@ -3,16 +3,21 @@
 // → push_claim(id) จองแจ้งเตือนนั้น (ส่งได้ครั้งเดียว ภายใน 10 นาทีหลังสร้าง ใครเรียกซ้ำก็ไม่ส่งซ้ำ)
 //   แล้วได้รายชื่อเครื่องที่สมัครไว้ของผู้รับ + จำนวนที่ยังไม่อ่าน (ตัวเลขบนไอคอน)
 // → ส่ง Web Push (VAPID) · เครื่องที่เลิกใช้แล้ว (404/410) ลบทิ้ง
-// ความลับ: VAPID_PUBLIC, VAPID_PRIVATE (ตั้งใน Supabase › Edge Functions › Secrets ไม่เก็บในไฟล์)
+// ความลับ: VAPID_PRIVATE (ตั้งใน Supabase › Edge Functions › Secrets ไม่เก็บในไฟล์)
 import webpush from "npm:web-push@3.6.7";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
 const sb = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
-webpush.setVapidDetails(
-  "https://wifiworkload.github.io/wifi-check/",
-  Deno.env.get("VAPID_PUBLIC")!,
-  Deno.env.get("VAPID_PRIVATE")!,
-);
+// กุญแจสาธารณะ (เปิดเผยได้ ตรงกับ VAPID_PUB ในหน้าเว็บ) · กุญแจลับอ่านจาก secret VAPID_PRIVATE
+const VAPID_PUBLIC = "BBmYIP6yvlefSACO0aLQWYSX_eHD4D9uNs78HEHn9SCjQ_VeELqeCsCSEbdx12zrGL7_obrVeqJfocq8tSSo5eI";
+let ready = false;
+function vapid(): boolean {
+  if (ready) return true;
+  const priv = Deno.env.get("VAPID_PRIVATE");
+  if (!priv) return false;
+  webpush.setVapidDetails("https://wifiworkload.github.io/wifi-check/", VAPID_PUBLIC, priv);
+  return ready = true;
+}
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 Deno.serve(async (req) => {
@@ -20,6 +25,7 @@ Deno.serve(async (req) => {
   let id = "";
   try { id = String((await req.json()).id || ""); } catch { /* ignore */ }
   if (!UUID.test(id)) return new Response("bad request", { status: 400 });
+  if (!vapid()) return new Response("VAPID_PRIVATE not set", { status: 503 });
   const { data, error } = await sb.rpc("push_claim", { p_id: id });
   if (error) return new Response("error", { status: 500 });
   let sent = 0, gone = 0, failed = 0;
