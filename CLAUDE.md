@@ -19,7 +19,7 @@
 ```
 index.html, manifest.json, config.js, *.png   ← ตัวเว็บจริง (GitHub Pages เสิร์ฟไฟล์เหล่านี้)
 favicon.png                                     ← ไอคอนแท็บเบราว์เซอร์ (โลโก้เดิมสีเขียว)
-icon-*.png, apple-touch-icon.png                ← ไอคอนหน้าจอโฮมมือถือ (แบบ B นีออนนาฬิกา)
+icon-*.png, apple-touch-icon.png                ← ไอคอนหน้าจอโฮมมือถือ (แบบที่ 30 "อาทิตย์ขึ้น" เขียวอมฟ้า+ทอง · dev/icons/gen_app.py + render_app.js → dev/icons/app/)
 dev/                                            ← ต้นฉบับ + เครื่องมือ (ไม่กระทบเว็บ)
   app_src_before_detail.html   ต้นแบบแอป (เวอร์ชันข้อมูลในเครื่อง)
   patch_*.py                   แพตช์ทีละฟีเจอร์ ต่อกันเป็นลำดับ
