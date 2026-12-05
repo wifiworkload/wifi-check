@@ -199,6 +199,11 @@ function lvFlow(l){
   var xx='<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M7 7l10 10M17 7 7 17"/></svg>';
   var step=function(cls,ic,label,sub){return '<li class="fs '+cls+'"><span class="fdot" aria-hidden="true">'+ic+'</span><span class="flab">'+label+(sub?'<small>'+sub+'</small>':'')+'</span></li>';};
   var by=l.byAdmin?'ผู้ดูแลบันทึกให้':'พนักงานส่งคำขอ';
+  /* ยกเลิก: เส้นเต็ม จบที่จุด ✕ "ยกเลิกแล้ว" · ยกเลิกเองตอนรออนุมัติ = 2 ขั้น · ผู้ดูแลยกเลิกหลังอนุมัติ (มี decidedTs) = 3 ขั้น */
+  if(st==='cancelled'){
+    var cx=step('cx',xx,'ยกเลิกแล้ว',l.decidedTs?'ผู้ดูแลยกเลิก · '+esc(sd(bkk(l.decidedTs).date)):'พนักงานยกเลิกเอง');
+    return '<ol class="lvflow" aria-label="ขั้นตอนคำขอลา: ตอนนี้ '+esc('ยกเลิกแล้ว')+'">'+step('done',ck,by,esc(sd(bkk(l.ts).date)))+(l.decidedTs?step('done',ck,'อนุมัติแล้ว',''):'')+cx+'</ol>';
+  }
   var mid=st==='pending'?step('cur','<i></i>','รอผู้ดูแลอนุมัติ','ส่งถึงผู้ดูแลแล้ว'):st==='cancelled'?step('off','–','ผู้ดูแลพิจารณา',''):step('done',ck,'ผู้ดูแลพิจารณาแล้ว',l.decidedTs?esc(sd(bkk(l.decidedTs).date)):'');
   var fin=step(end[0]==='ok'?'done':end[0],end[0]==='ok'?ck:end[0]==='bad'?xx:end[0]==='off'?'–':'3',end[1],'');
   var now0=st==='pending'?'รอผู้ดูแลอนุมัติ':end[1];

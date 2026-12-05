@@ -41,6 +41,7 @@ css="""
 .fs.cur .fdot i{width:8px;height:8px;border-radius:50%;background:var(--amber);animation:fpulse 1.4s ease-in-out infinite}
 .fs.bad .fdot{background:var(--off);border-color:var(--off);color:#fff}
 .fs.off .fdot{opacity:.6}
+.fs.cx .fdot{background:var(--muted);border-color:var(--muted);color:#fff}.fs.cx .flab{color:var(--ink);font-weight:600}
 .flab{display:flex;flex-direction:column;line-height:1.25;color:var(--muted)}.flab small{font-size:11px}
 .fs.done .flab,.fs.cur .flab,.fs.bad .flab{color:var(--ink);font-weight:600}
 .fs.cur .flab{color:var(--late)}

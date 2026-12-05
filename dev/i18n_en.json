@@ -1583,5 +1583,8 @@
 "ทดสอบลงเวลา": "Check-in test",
 "สำรองข้อมูล": "Backup",
 "ตั้งค่างาน": "Work settings",
-"ข้อมูล": "Data"
+"ข้อมูล": "Data",
+"ผู้ดูแลยกเลิก · ": "Cancelled by admin · ",
+"ผู้ดูแลยกเลิก": "Cancelled by admin",
+"พนักงานยกเลิกเอง": "Cancelled by employee"
 }

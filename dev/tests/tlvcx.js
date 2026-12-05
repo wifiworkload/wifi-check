@@ -1,0 +1,25 @@
+// 5 ธ.ค. 2569: คำขอลาที่ยกเลิก แถบขั้นตอนต้องจบที่ "ยกเลิกแล้ว" (เส้นเต็ม ไม่ค้างที่ผู้ดูแลพิจารณา)
+const {chromium}=require('playwright');const S=require('path').join(__dirname,'..')+'/';
+(async()=>{const b=await chromium.launch();const errs=[];
+const ok=(c,m)=>{console.log((c?'ok   ':'FAIL ')+m);if(!c)errs.push('FAIL: '+m);};
+const p=await (await b.newContext({viewport:{width:420,height:900}})).newPage();p.on('pageerror',e=>errs.push(e.message));
+await p.clock.install({time:new Date('2026-12-01T10:00:00+07:00')});
+await p.goto('file://'+S+'preview_detail.html');await p.waitForTimeout(300);
+await p.evaluate(()=>{const d=window.__mockdb,ts='2026-11-28T03:00:00Z';
+  d.leaves.push({id:'cx-self',emp:'e2',type:'per',from_date:'2026-12-20',to_date:'2026-12-20',days:1,reason:'',status:'cancelled',note:'',decided_by:null,decided_at:null,created_at:ts});
+  d.leaves.push({id:'cx-adm',emp:'e2',type:'vac',from_date:'2026-12-25',to_date:'2026-12-25',days:1,reason:'',status:'cancelled',note:'',decided_by:'e0',decided_at:'2026-11-30T05:00:00Z',created_at:ts});});
+const login=async(u,pw)=>{await p.fill('#lu',u);await p.fill('#lp',pw);await p.click('#lbtn');await p.waitForTimeout(800);};
+const flows=async()=>p.$$eval('.lvflow[aria-label*="ยกเลิกแล้ว"]',e=>e.map(o=>({cls:[...o.querySelectorAll('.fs')].map(x=>x.className).join(','),t:o.textContent})));
+await login('malee','Temp1234!');await p.click('#nav [data-v=leave]');await p.waitForTimeout(300);
+let f=await flows();
+ok(f.length===2,'staff sees 2 cancelled flows ('+f.length+')');
+ok(f.some(x=>x.cls==='fs done,fs cx'&&x.t.includes('พนักงานยกเลิกเอง')),'self-cancel: sent → cancelled (2 steps)');
+ok(f.some(x=>x.cls==='fs done,fs done,fs cx'&&x.t.includes('ผู้ดูแลยกเลิก')&&x.t.includes('อนุมัติแล้ว')),'admin cancel: sent → approved → cancelled');
+ok(f.every(x=>!x.cls.includes('off')&&!x.t.includes('ผู้ดูแลพิจารณา')),'no greyed "admin reviewing" step left');
+const lineOk=await p.$$eval('.lvflow[aria-label*="ยกเลิกแล้ว"] .fs.cx',e=>e.every(x=>getComputedStyle(x,'::before').backgroundColor===getComputedStyle(x.previousElementSibling.querySelector('.fdot')).backgroundColor));
+ok(lineOk,'line into the cancelled step is fully coloured');
+await p.click('[data-act=theme]');await p.click('[data-act=logout-ask]');await p.click('.thout [data-act=logout]');await p.waitForTimeout(400);
+await login('admin','Admin@2026');await p.click('#nav [data-v=leaves]');await p.waitForTimeout(300);
+await p.click('[data-act=lvf][data-f=all]');await p.waitForTimeout(300);
+f=await flows();ok(f.length>=2&&f.every(x=>/cx$/.test(x.cls)),'admin "all" tab shows cancelled flows ending in cancelled ('+f.length+')');
+await b.close();if(errs.length){console.log(errs.join('\n'));process.exit(1);}console.log('PASS tlvcx');})();
