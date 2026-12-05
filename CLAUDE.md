@@ -31,7 +31,7 @@ dev/                                            ← ต้นฉบับ + เ�
   supabase/                    SQL ที่เคยใช้ + Edge Function admin-users
 ```
 
-ลำดับ build: ดูใน `build_all.sh` (patch_detail → … → patch_order → patch_profile → … → patch_ui2 → patch_leaveq → patch_gear → patch_avatar → patch_stats → patch_fx → patch_r4 → patch_geotest → patch_mysched → build_prod → i18n → make_preview)
+ลำดับ build: ดูใน `build_all.sh` (patch_detail → … → patch_order → patch_profile → … → patch_ui2 → patch_leaveq → patch_gear → patch_avatar → patch_stats → patch_fx → patch_r4 → patch_geotest → patch_mysched → patch_demo → patch_admgrid → build_prod → i18n → make_preview)
 (`patch_detail.py` สร้าง `app_src.html` ใหม่จาก `app_src_before_detail.html` ทุกครั้ง)
 
 ## ขั้นตอนทำงาน
@@ -91,7 +91,11 @@ dev/                                            ← ต้นฉบับ + เ�
 - แถบสีด้านบน (meta theme-color) ตามธีม `syncThemeColor()` · ป๊อปอัป Admin tool โฟกัสปุ่มปิด (ไม่เด้งแป้นพิมพ์บน iOS) + ยกพ้นแป้นพิมพ์ (`--kb` จาก visualViewport) · การ์ดแจ้งเตือนบนมือถือเอาออกจาก Admin tool แล้ว (ตั้งที่กระดิ่ง)
 - วันหยุดราชการ (`prod/p_hol.js`, ตาราง `holidays`): ทีม A หยุด (`team_works` ในฐานข้อมูล + `teamWorksS` ในเว็บ) · ทีม B ทำตามรอบ · ผู้ดูแลเพิ่ม/ลบผ่าน `admin_set_holiday` · วันหยุดปี 2570 ใส่ตามปฏิทินทั่วไป รอตรวจกับประกาศ ครม.
 - ล้างข้อมูลทดสอบ: `admin_clear_data(from,to,att,sched,notif,rota,dry)` — dry=true นับอย่างเดียว · ไม่แตะ profiles/settings/holidays
-- หน้าตั้งค่าระบบ = **Admin tool** (`prod/p_acc.js`): แท็บหมวด (ทั้งหมด/กะ & ทีม/วันหยุด/วันลา/กฎ/นำเข้า-ส่งออก-สำรอง/ทดสอบ) + ตารางการ์ด กด "เปิด" (`data-set-open`) เป็น popup · การ์ดเพิ่มใหม่ต้องใส่ใน SET_META/SET_ORDER และ accIdOf
+- หน้าตั้งค่าระบบ = **Admin tool** (`prod/p_acc.js`, CSS `patch_admgrid.py`): ปุ่มกรองหมวดแบบขึ้นบรรทัดใหม่ (ไม่มีแถบเลื่อนข้าง, `.settabs`) + ไอคอนกลมเป็นตาราง แบ่ง 3 กลุ่ม (`SET_SECS`: ตั้งค่างาน/ข้อมูล/ทดสอบ) ชื่อสั้นใน `SET_SHORT` · กดไอคอน (`button.stile[data-set-open]`) เปิด popup · การ์ดเพิ่มใหม่ต้องใส่ใน SET_META/SET_ORDER/SET_SHORT และ accIdOf
+- **ไม่มีคนทำแทน**: ตัวเลือก `none` ตอนอนุมัติลา (`approve_leave` → `{none:true}` override cover = null) และใน slotEditor (`set_override_days` mode `off`)
+- **คนทำแทนที่เป็น Operation/ผู้ดูแล ไม่ต้องลงเวลา**: `slotInfo` สถานะ `exempt` ป้าย "ไม่ต้องลงเวลา" ไม่นับขาด (ยังเป็น role user)
+- **Mode DEMO** (`prod/p_demo.js`, การ์ด `demoCard` ใน Admin tool › ทดสอบ): `settings.demo_on/demo_from/demo_to` · pg_cron `wifi-demo-tick` ทุก 5 นาทีเรียก `demo_tick()` สุ่มลงเวลา (สาย/ออกก่อน/ลืมน้อยมาก) + ยื่นลา (รอ admin อนุมัติ) ให้ทีม A/B · แถวที่สร้างมี `demo=true` (attendance/leaves/notifications) · ล้างด้วย `admin_demo_clear(dry)` · เทสต์ `tdemo` · เปิดอยู่ 5–31 ธ.ค. 2569
+- **แจ้งเตือนของเครื่อง (Web Push) + ตัวเลขบนไอคอน** (`prod/p_push.js`, `/sw.js` ที่ราก — deploy ต้อง copy `dev/sw.js` ด้วย): ตาราง `push_subs` (`set_push_sub`) · ทริกเกอร์ `push_on_notify` → Edge Function `push` (`dev/supabase/functions/push`, verify_jwt=false) → `push_claim` · กุญแจลับ `VAPID_PRIVATE` อยู่ใน Supabase › Edge Functions › Secrets (ห้ามใส่ในไฟล์) กุญแจสาธารณะอยู่ใน p_push.js + index.ts ต้องตรงกัน · สวิตช์ตัวเลขบนไอคอน = `prefs.badge` · iPhone ต้องเพิ่มไปหน้าจอโฮม (iOS 16.4+)
 - ออกจากระบบ = เฉพาะเครื่องนี้ (`signOut({scope:'local'})`) ห้ามใช้ `signOut()` เฉย ๆ เพราะจะตัดทุกเครื่องของบัญชี · `adminFn` เจอ 401 → ต่ออายุแล้วลองใหม่ 1 ครั้ง ไม่ได้ → กลับหน้าล็อกอิน (เทสต์ `tsess`)
-- Migration ที่ใช้ไปแล้ว: fix_function_search_path, add_must_change_pw, team_a_rotation_and_flex_shift, rotation_4_shifts_and_team_b_cycle, admin_attendance_and_multi_day_override, fix_forgot_checkout_and_admin_cancel_leave, drop_profiles_phone, admin_attendance_no_future, check_in_duplicate_message, profile_sort_order, attendance_locations, holidays_and_clear_data, leave_quota_avatar, staff_own_only (+ schema.sql ตั้งต้น)
+- Migration ที่ใช้ไปแล้ว: fix_function_search_path, add_must_change_pw, team_a_rotation_and_flex_shift, rotation_4_shifts_and_team_b_cycle, admin_attendance_and_multi_day_override, fix_forgot_checkout_and_admin_cancel_leave, drop_profiles_phone, admin_attendance_no_future, check_in_duplicate_message, profile_sort_order, attendance_locations, holidays_and_clear_data, leave_quota_avatar, staff_own_only, no_cover_option, demo_mode, web_push (+ schema.sql ตั้งต้น)
 - repo เป็นสาธารณะ: ห้ามใส่รหัสผ่านจริง, service key หรือข้อมูลส่วนตัวพนักงานลงไฟล์ใด ๆ
