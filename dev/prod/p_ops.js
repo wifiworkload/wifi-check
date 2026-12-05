@@ -7,7 +7,7 @@ function rangeEnd(d,r){
 }
 /* วันที่จะมีผล + วันที่ข้าม (พร้อมเหตุผล) */
 function planDays(s,mode,other,from,to){
-  var ok=[],skip=[];
+  var ok=[],skip=[];if(other==='none')other=null; // ไม่มีคนทำแทน = หยุดเฉย ๆ
   for(var dd=from;dd<=to;dd=addDays(dd,1)){
     var sl=slot(dd,s);if(!sl)continue;
     if(mode==='work'){if(state.overrides[dd+'|'+s.id])ok.push(dd);continue;}
@@ -38,7 +38,7 @@ function coverOptions2(d,s,sel){
   var sl=slot(d,s),reg=sl&&sl.regular?sl.regular.id:'';
   var list=state.employees.filter(function(e){return canCover(e)&&e.id!==reg;});
   var grp=function(label,arr){return arr.length?'<optgroup label="'+esc(label)+'">'+arr.map(function(e){var b=busyIn(e.id,startTs(d,s),endTs(d,s),d+'|'+s.id,d);return '<option value="'+e.id+'"'+(e.id===sel?' selected':'')+'>'+esc(e.name)+(b?' — วันนี้มีกะ '+b:'')+'</option>';}).join('')+'</optgroup>':'';};
-  return '<option value="">— เลือกผู้ทำงานแทน —</option>'+
+  return '<option value="">— เลือกผู้ทำงานแทน —</option>'+'<option value="none"'+(sel==='none'?' selected':'')+'>— ไม่มีคนทำแทน (หยุด) —</option>'+
     grp(TEAMS[s.team].name+' (ทีมเดียวกัน)',list.filter(function(e){return e.role==='staff'&&e.team===s.team;}))+
     grp('Operation (Daytime) · สำรอง',list.filter(function(e){return e.role==='staff'&&e.team==='OPS';}))+
     grp('ทีมอื่น',list.filter(function(e){return e.role==='staff'&&(e.team==='A'||e.team==='B')&&e.team!==s.team;}))+
@@ -47,7 +47,7 @@ function coverOptions2(d,s,sel){
 function slotEditor2(d,s,sl){
   var E=editSlot,key=d+'|'+s.id,o=state.overrides[key];
   if(!E.mode)E.mode=!o?'work':(o.kind==='swap'?'swap':'cover');
-  if(E.other===undefined)E.other=o&&o.cover?o.cover:'';
+  if(E.other===undefined)E.other=o&&o.cover?o.cover:(o&&o.kind!=='swap'?'none':'');
   if(!E.range)E.range='day';
   var head='<h2>แก้ไขกะ '+shiftLabel(s)+' · '+TEAMS[s.team].name+'</h2><p class="muted small">'+esc(thDate(d,{weekday:'long',day:'numeric',month:'long',year:'numeric'}))+'</p>';
   var now0=!sl.off?'ทำงานตามปกติ':(o&&o.kind==='swap'?'สลับกะ: '+esc(sl.cover?sl.cover.name:'—')+' มาทำแทน':(sl.cover?esc(sl.cover.name)+' ทำแทน':'หยุด · ยังไม่มีผู้ทำแทน'));
@@ -127,10 +127,10 @@ async function saveDays(){
   if(!plan.ok.length){er.textContent='ไม่มีวันที่จะบันทึก';return;}
   busy=true;er.textContent='';
   try{
-    var r=await rpc('set_override_days',{p_shift:s.id,p_dates:plan.ok,p_mode:E.mode,p_other:E.mode==='work'?null:E.other,p_note:$('edNote')?$('edNote').value.trim():''});
+    var r=await rpc('set_override_days',{p_shift:s.id,p_dates:plan.ok,p_mode:E.mode==='cover'&&E.other==='none'?'off':E.mode,p_other:E.mode==='work'||E.other==='none'?null:E.other,p_note:$('edNote')?$('edNote').value.trim():''});
     editSlot=null;await loadAll();busy=false;renderAll();
     var sk=r&&r.skipped&&r.skipped.length?' · ข้าม '+r.skipped.length+' วัน':'';
-    toast(E.mode==='work'?'กลับเป็นตามปกติแล้ว':E.mode==='swap'?'สลับกะแล้ว':'ตั้งผู้ทำแทนแล้ว',(r&&r.done!=null?r.done:plan.ok.length)+' วัน · กะ '+shiftLabel(s)+sk);
+    toast(E.mode==='work'?'กลับเป็นตามปกติแล้ว':E.mode==='swap'?'สลับกะแล้ว':E.other==='none'?'ตั้งให้หยุดแล้ว (ไม่มีคนทำแทน)':'ตั้งผู้ทำแทนแล้ว',(r&&r.done!=null?r.done:plan.ok.length)+' วัน · กะ '+shiftLabel(s)+sk);
   }catch(e){busy=false;er=$('slotErr');if(er)er.textContent=errMsg(e);}
 }
 async function saveAtt(del){

@@ -14,7 +14,7 @@ function dow(d){return new Date(d+'T00:00:00Z').getUTCDay();}
 var DAYS={A:[1,2,3,4,5],B:[5,6,0,1]};
 function st(d,sid){return Date.parse(d+'T'+SH[sid][1]+':00+07:00');}
 function build(){
-  var db={tokens:{},profiles:[],settings:[{id:1,open_before:30,late_after:30,q_vac:10,q_per:3,q_sick:30,allow_avatar:false,allow_name:false,show_cover:true}],overrides:[],attendance:[],leaves:[],notifications:[],reads:[],pw:{}};
+  var db={tokens:{},profiles:[],settings:[{id:1,open_before:30,late_after:30,q_vac:10,q_per:3,q_sick:30,allow_avatar:false,allow_name:false,show_cover:true,demo_on:false,demo_from:null,demo_to:null}],overrides:[],attendance:[],leaves:[],notifications:[],reads:[],pw:{}};
   P.forEach(function(p,i){db.profiles.push({id:p[0],username:p[1],name:p[2],role:p[3],team:p[4],shift_id:p[5],phone:'',active:true,can_work:false,notify:true,created_at:new Date(1e12+i).toISOString()});db.pw[p[1]]=[p[0],p[6]];});
   var now=Date.now(),today=bkk(now),x=1;function R(){x=(Math.imul(x,1664525)+1013904223)>>>0;return x/4294967296;}
   for(var i=-100;i<=0;i++){var d=addDays(today,i);Object.keys(SH).forEach(function(sid){
@@ -78,6 +78,9 @@ var RPC={
    var l={id:uuid(),emp:me.id,type:a.p_type,from_date:a.p_from,to_date:a.p_to,days:n,reason:a.p_reason.trim(),status:'pending',note:'',decided_by:null,decided_at:null,created_at:new Date().toISOString(),by_admin:session.uid};db.leaves.push(l);return l;},
  set_avatar:function(a){var s0=db.settings[0];if(session.role!=='admin'){if(a.p_emp!==session.uid)throw new Error('เฉพาะผู้ดูแลระบบ');if(!s0.allow_avatar)throw new Error('ผู้ดูแลยังไม่เปิดให้แก้รูปเอง');}var p=db.profiles.find(function(x){return x.id===a.p_emp;});p.avatar=a.p_avatar;return null;},
  set_my_name:function(a){if(session.role!=='admin'&&!db.settings[0].allow_name)throw new Error('ผู้ดูแลยังไม่เปิดให้แก้ชื่อเอง');var nm=(a.p_name||'').trim();if(nm.length<2||nm.length>60)throw new Error('ชื่อต้องยาว 2–60 ตัวอักษร');db.profiles.find(function(x){return x.id===session.uid;}).name=nm;return null;},
+ admin_set_demo:function(a){if(session.role!=='admin')throw new Error('เฉพาะผู้ดูแลระบบ');if(a.p_on&&(!a.p_from||!a.p_to))throw new Error('เลือกวันเริ่มและวันสิ้นสุด');if(a.p_to<a.p_from)throw new Error('วันที่สิ้นสุดต้องไม่ก่อนวันที่เริ่ม');var s0=db.settings[0];s0.demo_on=!!a.p_on;if(a.p_from)s0.demo_from=a.p_from;if(a.p_to)s0.demo_to=a.p_to;return null;},
+ admin_demo_clear:function(a){if(session.role!=='admin')throw new Error('เฉพาะผู้ดูแลระบบ');var dl=db.leaves.filter(function(l){return l.demo;}).map(function(l){return l.id;});var r={att:db.attendance.filter(function(x){return x.demo;}).length,leave:dl.length,notif:db.notifications.filter(function(x){return x.demo;}).length,cover:db.overrides.filter(function(o){return dl.indexOf(o.leave_id)>=0;}).length};if(!a.p_dry){db.overrides=db.overrides.filter(function(o){return dl.indexOf(o.leave_id)<0;});db.attendance=db.attendance.filter(function(x){return !x.demo;});db.leaves=db.leaves.filter(function(x){return !x.demo;});db.notifications=db.notifications.filter(function(x){return !x.demo;});}return r;},
+ set_push_sub:function(a){(db.push=db.push||[]).push([session.uid,a.p_endpoint,a.p_on]);return null;},
  admin_set_profile_perms:function(a){if(session.role!=='admin')throw new Error('เฉพาะผู้ดูแลระบบ');var s0=db.settings[0];if(a.p_avatar!=null)s0.allow_avatar=a.p_avatar;if(a.p_name!=null)s0.allow_name=a.p_name;if(a.p_cover!=null)s0.show_cover=a.p_cover;return null;},
  server_now:function(){return new Date().toISOString();},
  check_in:function(a){var me=db.profiles.find(function(p){return p.id===session.uid;});

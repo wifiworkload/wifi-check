@@ -79,7 +79,7 @@ function validPrefs(p){return p&&typeof p==='object'&&!Array.isArray(p)?p:{};}
 // เข้าระบบ: ใช้ธีมของคนนี้ · ออกจากระบบ: กลับเป็นธีมของเครื่อง
 function userThemeOn(e){
   var p=validPrefs(e&&e.prefs);if(!p.theme){var c=null;try{c=JSON.parse(devGet('wc-u-'+e.id)||'null');}catch(x){}if(c&&c.theme)p=c;}
-  UP={theme:p.theme||null,glass:p.glass!=null?p.glass:null,custom:p.custom||null,lang:p.lang==='en'||p.lang==='th'?p.lang:null};
+  UP={theme:p.theme||null,glass:p.glass!=null?p.glass:null,custom:p.custom||null,lang:p.lang==='en'||p.lang==='th'?p.lang:null,badge:p.badge===false?false:null};
   devSet('wc-last-uid',e.id);devSet('wc-u-'+e.id,JSON.stringify(UP));gearPend=null;
   applyTheme(UP.theme||devGet(THEME_KEY)||'');
   if(UP.lang&&UP.lang!==LANG)setLang(UP.lang,true); // ภาษาของคนนี้ (ยังไม่เคยเลือก = ใช้ภาษาที่เปิดอยู่)

@@ -8,7 +8,7 @@ await p.goto('file://'+S+'preview_detail.html');await p.waitForTimeout(300);
 await p.fill('#lu','admin');await p.fill('#lp','Admin@2026');await p.click('#lbtn');await p.waitForTimeout(800);
 await p.click('#nav [data-v=profile]');await p.click('#main .admtool');await p.waitForTimeout(250);
 await p.click('[data-set-tab=test]');await p.waitForTimeout(80);
-ok(JSON.stringify(await p.$$eval('#main .stile:not([hidden])',e=>e.map(x=>x.dataset.tile)))==='["sim","geot","clr"]','test tab: check-in test / location test / clear data');
+ok(JSON.stringify(await p.$$eval('#main .stile:not([hidden])',e=>e.map(x=>x.dataset.tile)))==='["sim","geot","demo","clr"]','test tab: check-in test / location test / clear data');
 await p.click('[data-set-open=geot]');await p.waitForTimeout(150);
 ok((await p.textContent('#geoTestCard')).includes('ไม่บันทึก'),'says test only, not saved');
 await p.click('[data-act=geot-run]');await p.waitForTimeout(100);
