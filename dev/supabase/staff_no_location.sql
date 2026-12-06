@@ -7,6 +7,9 @@
 --    - ตำแหน่ง: ชื่อสถานที่รูปแบบเดียวกับ OpenStreetMap (คั่นด้วย ,) · บันทึกหลังกดลงเวลา 2–9 วินาที
 --      อ่านไม่ได้ ~2% (unavailable) + หมดเวลา ~1% (timeout)
 --    - ลาป่วย 1–3 วัน · เพิ่มลากิจ (1 วัน ล่วงหน้า 1–7 วัน)
+-- 3) ทุกการเข้า/ออกงาน แจ้งเตือนหาผู้ดูแล (to_ids = '{}' → เฉพาะผู้ดูแลเห็น + Web Push) ไม่ส่งหาพนักงานคนอื่นหรือตัวเอง
+--    ถ้าสาย/ออกก่อน ใช้แจ้งเตือน "เข้างานสาย"/"ออกงานก่อนเวลา" เดิมแทน (ผู้ดูแลได้ 1 อันต่อครั้ง ไม่ซ้ำ)
+--    ข้อความ: "<ชื่อ> เข้างานเวลา HH.MI · กะ HH.MI · DD/MM" / "<ชื่อ> ออกงานเวลา ..." · Mode DEMO ส่งแบบเดียวกัน
 
 drop policy if exists attendance_locations_read on public.attendance_locations;
 create policy attendance_locations_read on public.attendance_locations for select using (is_admin());
@@ -85,6 +88,8 @@ begin
         perform demo_loc(a.id, w, 'in', p_in, seed);
         if a.late_flag then
           perform demo_note(array[w],'เข้างานสาย',e.name||' เข้างานสาย '||a.late_min||' นาที (กะ '||to_char(sh.start_time,'HH24.MI')||' · '||to_char(d,'DD/MM')||')','warn');
+        else
+          perform demo_note('{}','ลงเวลาเข้างาน',e.name||' เข้างานเวลา '||to_char(p_in at time zone 'Asia/Bangkok','HH24.MI')||' · กะ '||to_char(sh.start_time,'HH24.MI')||' · '||to_char(d,'DD/MM'),'');
         end if;
       end if;
       if a.demo and a.check_out is null then
@@ -101,6 +106,8 @@ begin
         perform demo_loc(a.id, w, 'out', p_out, seed);
         if a.early_flag then
           perform demo_note(array[w],'ออกงานก่อนเวลา',e.name||' ออกงานก่อนเวลา '||a.early_min||' นาที ('||to_char(d,'DD/MM')||')','warn');
+        else
+          perform demo_note('{}','ลงเวลาออกงาน',e.name||' ออกงานเวลา '||to_char(p_out at time zone 'Asia/Bangkok','HH24.MI')||' · กะ '||to_char(sh.start_time,'HH24.MI')||' · '||to_char(d,'DD/MM'),'');
         end if;
       end if;
     end loop;
@@ -139,6 +146,81 @@ begin
     end loop;
   end if;
   return n;
+end $function$;
+
+CREATE OR REPLACE FUNCTION public.check_in(p_date date, p_shift text)
+ RETURNS attendance
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+declare
+  me public.profiles; st settings; sh shifts; ov overrides;
+  t timestamptz := now(); s_ts timestamptz; e_ts timestamptz;
+  works uuid; is_cov boolean := false; late int; rec public.attendance;
+begin
+  select * into me from profiles where id = auth.uid() and active;
+  if me.id is null then raise exception 'บัญชีนี้ไม่ได้ใช้งาน'; end if;
+  select * into st from settings where id = 1;
+  select * into sh from shifts where id = p_shift;
+  if sh.id is null then raise exception 'ไม่พบกะนี้'; end if;
+  if not team_works(sh.team, p_date) then raise exception 'ทีมนี้ไม่ทำงานวันดังกล่าว'; end if;
+
+  select * into ov from overrides where work_date = p_date and shift_id = p_shift;
+  if ov.work_date is not null then works := ov.cover; is_cov := true; else works := regular_of(p_date, p_shift); end if;
+  if works is distinct from me.id then raise exception 'คุณไม่ได้อยู่ในกะนี้'; end if;
+  if exists(select 1 from attendance where work_date = p_date and shift_id = p_shift and emp = me.id) then
+    raise exception 'ลงเวลาเข้างานกะนี้ไปแล้ว';
+  end if;
+
+  s_ts := shift_start(p_date, p_shift); e_ts := shift_end(p_date, p_shift);
+  if t < s_ts - make_interval(mins => st.open_before) then raise exception 'ยังไม่ถึงเวลาเปิดให้ลงเวลา'; end if;
+  if t > e_ts then raise exception 'กะนี้สิ้นสุดแล้ว'; end if;
+  if exists(select 1 from attendance a where a.emp = me.id and a.check_out is null
+            and shift_end(a.work_date, a.shift_id) + interval '12 hours' > t) then
+    raise exception 'ยังมีกะที่ไม่ได้ออกงาน';
+  end if;
+
+  late := floor(extract(epoch from (t - s_ts)) / 60);
+  insert into attendance(emp,work_date,shift_id,check_in,late_min,late_flag,is_cover)
+  values (me.id,p_date,p_shift,t,greatest(0,late),late > st.late_after,is_cov)
+  returning * into rec;
+
+  if rec.late_flag then
+    perform notify_users(array[me.id],'เข้างานสาย',me.name||' เข้างานสาย '||rec.late_min||' นาที (กะ '||to_char(sh.start_time,'HH24.MI')||' · '||to_char(p_date,'DD/MM')||')','warn');
+  else
+    -- แจ้งผู้ดูแลเท่านั้น (to_ids ว่าง)
+    perform notify_users('{}','ลงเวลาเข้างาน',me.name||' เข้างานเวลา '||to_char(t at time zone 'Asia/Bangkok','HH24.MI')||' · กะ '||to_char(sh.start_time,'HH24.MI')||' · '||to_char(p_date,'DD/MM'),'');
+  end if;
+  return rec;
+exception when unique_violation then
+  raise exception 'ลงเวลาเข้างานกะนี้ไปแล้ว';
+end $function$;
+
+CREATE OR REPLACE FUNCTION public.check_out(p_id uuid)
+ RETURNS attendance
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+declare rec public.attendance; me public.profiles; e_ts timestamptz; t timestamptz := now(); early int; sst time;
+begin
+  select * into me from profiles where id = auth.uid() and active;
+  select * into rec from attendance where id = p_id and emp = auth.uid();
+  if rec.id is null then raise exception 'ไม่พบรายการเข้างาน'; end if;
+  if rec.check_out is not null then raise exception 'ออกงานไปแล้ว'; end if;
+  e_ts := shift_end(rec.work_date, rec.shift_id);
+  early := floor(extract(epoch from (e_ts - t)) / 60);
+  update attendance set check_out = t, early_min = greatest(0,early), early_flag = early > 0
+   where id = p_id returning * into rec;
+  if rec.early_flag then
+    perform notify_users(array[me.id],'ออกงานก่อนเวลา',me.name||' ออกงานก่อนเวลา '||rec.early_min||' นาที ('||to_char(rec.work_date,'DD/MM')||')','warn');
+  else
+    -- แจ้งผู้ดูแลเท่านั้น (to_ids ว่าง)
+    select start_time into sst from shifts where id = rec.shift_id;
+    perform notify_users('{}','ลงเวลาออกงาน',me.name||' ออกงานเวลา '||to_char(t at time zone 'Asia/Bangkok','HH24.MI')||' · กะ '||to_char(sst,'HH24.MI')||' · '||to_char(rec.work_date,'DD/MM'),'');
+  end if;
+  return rec;
 end $function$;
 
 -- ชื่อสถานที่ของแถว DEMO เดิม → รูปแบบใหม่ (เฉพาะแถวที่ demo สร้าง)

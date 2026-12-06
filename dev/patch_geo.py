@@ -8,9 +8,9 @@ rep("function openModal(type){",open(S+'prod/p_geo.js',encoding='utf-8').read()+
 rep("  renderModal();\n  var b=document.querySelector('#modal [data-act=\"modal-ok\"]');if(b)b.focus();\n}",
     "  geoStart();\n  renderModal();\n  var b=document.querySelector('#modal [data-act=\"modal-ok\"]');if(b)b.focus();\n}")
 rep("      '<div><dt>สถานะ</dt><dd id=\"mStatus\">'+dyn.chip+'</dd></div>'+\n    '</dl>'+",
-    "      '<div><dt>สถานะ</dt><dd id=\"mStatus\">'+dyn.chip+'</dd></div>'+\n      '<div><dt>ตำแหน่ง</dt><dd id=\"mLoc\" aria-live=\"polite\">'+geoModalHtml()+'</dd></div>'+\n    '</dl>'+")
+    "      '<div><dt>สถานะ</dt><dd id=\"mStatus\">'+dyn.chip+'</dd></div>'+\n      '<div id=\"mLocRow\"'+(geoRowOn()?'':' style=\"display:none\"')+'><dt>ตำแหน่ง</dt><dd id=\"mLoc\" aria-live=\"polite\">'+geoModalHtml()+'</dd></div>'+\n    '</dl>'+")
 rep("'<div class=\"row\"><button class=\"btn grow\" data-act=\"modal-ok\">'","'<div class=\"row\"><button class=\"btn grow\" data-act=\"modal-ok\"'+(geoBlocked()?' disabled':'')+'>'")
-rep("'<p class=\"muted small\">ระบบบันทึกเวลาตอนที่กดยืนยัน</p>'","'<p class=\"muted small\">ระบบบันทึกเวลาและตำแหน่งตอนที่กดยืนยัน · ตำแหน่งเห็นได้เฉพาะผู้ดูแล</p>'")
+rep("'<p class=\"muted small\">ระบบบันทึกเวลาตอนที่กดยืนยัน</p>'","(geoAdm()?'<p class=\"muted small\">ระบบบันทึกเวลาและตำแหน่งตอนที่กดยืนยัน · ตำแหน่งเห็นได้เฉพาะผู้ดูแล</p>':'<p class=\"muted small\">ระบบบันทึกเวลาตอนที่กดยืนยัน</p>')")
 rep("'<span><small>เข้างาน</small><b class=\"tnum\">'+fmtHM(io.in)+'</b></span><span><small>ออกงาน</small><b class=\"tnum\">'+(io.out?fmtHM(io.out):'—')+'</b></span></div>':'';",
     "'<span><small>เข้างาน</small><b class=\"tnum\">'+fmtHM(io.in)+'</b></span><span><small>ออกงาน</small><b class=\"tnum\">'+(io.out?fmtHM(io.out):'—')+'</b></span></div>'+homeLoc(io):'';")
 rep("      if(a.out)kvh+='<div><dt>ชั่วโมงทำงาน</dt>","      kvh+=locRows(a);\n      if(a.out)kvh+='<div><dt>ชั่วโมงทำงาน</dt>")

@@ -1159,7 +1159,12 @@
 "เลือกพนักงานอย่างน้อย 1 คน": "Choose at least 1 employee",
 "ปีไม่ถูกต้อง": "Invalid year",
 "ให้หยุดงาน": "Day off assigned",
-"ไม่มีผู้ทำแทน: ": "No cover: "
+"ไม่มีผู้ทำแทน: ": "No cover: ",
+"ลงเวลาเข้างาน": "Checked in",
+"ลงเวลาออกงาน": "Checked out",
+" เข้างานเวลา ": " checked in at ",
+" ออกงานเวลา ": " checked out at ",
+" · กะ ": " · shift "
 },
 "<button class=\"uname ubtn\" data-act=\"profile\" title=\"โปรไฟล์\">": "<button class=\"uname ubtn\" data-act=\"profile\" title=\"Profile\">",
 "<button class=\"iconbtn\" data-act=\"profile\" aria-label=\"โปรไฟล์\" title=\"โปรไฟล์\"": "<button class=\"iconbtn\" data-act=\"profile\" aria-label=\"Profile\" title=\"Profile\"",
@@ -1588,5 +1593,5 @@
 "ผู้ดูแลยกเลิก": "Cancelled by admin",
 "พนักงานยกเลิกเอง": "Cancelled by employee",
 "<p class=\"muted small\">ระบบบันทึกเวลาและตำแหน่งตอนที่กดยืนยัน · ตำแหน่งเห็นได้เฉพาะผู้ดูแล</p>": "<p class=\"muted small\">The time and location are recorded when you tap confirm · only admins can see the location</p>",
-"<span class=\"chip\">อ่านตำแหน่งแล้ว</span> <span class=\"muted small\">พร้อมลงเวลา</span>": "<span class=\"chip\">Location found</span> <span class=\"muted small\">Ready to clock in/out</span>"
+"><dt>ตำแหน่ง</dt><dd id=\"mLoc\" aria-live=\"polite\">": "><dt>Location</dt><dd id=\"mLoc\" aria-live=\"polite\">"
 }

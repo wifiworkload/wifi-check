@@ -23,7 +23,7 @@ async function open(hm,mode){
   return {ctx,p,osm};
 }
 const lastIn=p=>p.evaluate(()=>{const d=window.__mockdb,me=d.profiles.find(x=>x.username==='malee');const a=d.attendance.filter(x=>x.emp===me.id&&!x.check_out).pop();return a?((d.locs||[]).find(l=>l.att_id===a.id&&l.kind==='in')||{none:true}):null;});
-const settle=p=>p.waitForFunction(()=>{const e=document.getElementById('mLoc');return e&&!/กำลังหา/.test(e.textContent);},null,{timeout:15000}).catch(()=>{});
+const settle=p=>p.waitForFunction(()=>{const e=document.getElementById('mLoc'),b=document.querySelector('#modal [data-act="modal-ok"]');return e&&!/กำลังหา/.test(e.textContent)&&(/ไม่ได้อนุญาต/.test(e.textContent)||(b&&!b.disabled));},null,{timeout:15000}).catch(()=>{});
 // หาเวลาที่ malee เข้างานได้
 let HM=null;
 for(const hm of TIMES){const s=await open(hm,'ok');const can=!!(await s.p.$('#main [data-act=checkin]'));await s.ctx.close();if(can){HM=hm;break;}}
@@ -32,12 +32,12 @@ for(const mode of ['ok','denied','unreadable','osmfail']){
   const {ctx,p,osm}=await open(HM,mode);
   await p.click('#main [data-act=checkin]');
   if(mode==='unreadable'){
-    ok(await p.$eval('[data-act=modal-ok]',e=>e.disabled)&&(await p.textContent('#mLoc')).includes('กำลังหาตำแหน่ง'),mode+': confirm is disabled while finding location');
+    ok(await p.$eval('[data-act=modal-ok]',e=>e.disabled),mode+': confirm is disabled while finding location');
   }
   await settle(p);
   const mtxt=await p.textContent('#mLoc');
   if(mode==='ok'){
-    ok(mtxt.includes('อ่านตำแหน่งแล้ว')&&!mtxt.includes('ถนนทดสอบ')&&!mtxt.includes('±')&&!/13\.73/.test(mtxt),mode+': staff confirm window says location found, without place/coords ('+mtxt.trim()+')');
+    ok((await p.$eval('#mLocRow',e=>getComputedStyle(e).display==='none'&&!e.closest('#modal').innerText.includes('ตำแหน่ง')))&&!(await p.textContent('#modal')).includes('ถนนทดสอบ')&&!/13\.73/.test((await p.textContent('#modal'))),mode+': staff confirm window has NO location line at all');
     ok(osm.length===1&&/lat=13\.731/.test(osm[0])&&/accept-language=th/.test(osm[0]),mode+': asked OpenStreetMap once, in Thai');
   }else if(mode==='denied'){
     ok(mtxt.includes('ไม่ได้อนุญาตตำแหน่ง')&&mtxt.includes('ต้องอนุญาต'),mode+': says location must be allowed');
@@ -48,14 +48,14 @@ for(const mode of ['ok','denied','unreadable','osmfail']){
     // เปิดสิทธิ์แล้วกด "ลองใหม่"
     await ctx.grantPermissions(['geolocation']);await ctx.setGeolocation(GEO);
     await p.click('[data-act=geo-retry]');await settle(p);
-    ok((await p.textContent('#mLoc')).includes('อ่านตำแหน่งแล้ว')&&!(await p.$eval('[data-act=modal-ok]',e=>e.disabled)),mode+': after allowing + "try again" → location found, confirm enabled');
+    ok((await p.$eval('#mLocRow',e=>getComputedStyle(e).display==='none'&&!e.closest('#modal').innerText.includes('ตำแหน่ง')))&&!(await p.$eval('[data-act=modal-ok]',e=>e.disabled)),mode+': after allowing + "try again" → location line disappears, confirm enabled');
   }else if(mode==='unreadable'){
-    ok(mtxt.includes('อ่านค่าตำแหน่งไม่ได้')&&mtxt.includes('ยังลงเวลาได้'),mode+': says location could not be read, can still check in');
+    ok((await p.$eval('#mLocRow',e=>getComputedStyle(e).display==='none'&&!e.closest('#modal').innerText.includes('ตำแหน่ง'))),mode+': could not read location → staff sees no location line, can still check in');
     ok(!(await p.$eval('[data-act=modal-ok]',e=>e.disabled)),mode+': confirm enabled');
   }else{
-    ok(mtxt.includes('อ่านตำแหน่งแล้ว')&&!/13\.73/.test(mtxt),mode+': OpenStreetMap down → staff still sees no coordinates ('+mtxt.trim()+')');
+    ok((await p.$eval('#mLocRow',e=>getComputedStyle(e).display==='none'&&!e.closest('#modal').innerText.includes('ตำแหน่ง')))&&!/13\.73/.test((await p.textContent('#modal'))),mode+': OpenStreetMap down → staff sees no location line / coordinates');
   }
-  ok((await p.textContent('#modal')).includes('ตำแหน่งเห็นได้เฉพาะผู้ดูแล'),mode+': privacy note says only admins see it');
+  ok((await p.textContent('#modal')).includes('ระบบบันทึกเวลาตอนที่กดยืนยัน'),mode+': staff note mentions time only');
   await p.click('[data-act=modal-ok]');await p.waitForTimeout(1500);
   ok(await p.$('#main [data-act=checkout]')!==null,mode+': check-in succeeded');
   const L=await lastIn(p);
@@ -68,6 +68,12 @@ for(const mode of ['ok','denied','unreadable','osmfail']){
   const home=await p.textContent('#main');
   ok(!home.includes('ตำแหน่งเข้างาน')&&!home.includes('ถนนทดสอบ')&&!home.includes('13.731')&&!(await p.$('#main .ioloc')),mode+': staff home does NOT show the location');
   ok(/เข้างานสำเร็จ/.test(home),mode+': success message still shown after location is saved');
+  // แจ้งเตือนเข้างาน → ส่งหาผู้ดูแลเท่านั้น (to_ids ว่าง) · พนักงานไม่เห็น
+  const nIn=await p.evaluate(()=>window.__mockdb.notifications.filter(n=>n.title==='ลงเวลาเข้างาน'||n.title==='เข้างานสาย').pop()||null);
+  ok(nIn&&(nIn.title==='เข้างานสาย'||(nIn.to_ids.length===0&&/เข้างานเวลา \d\d\.\d\d · กะ /.test(nIn.body))),mode+': check-in notifies admins only ('+(nIn&&nIn.body)+')');
+  await p.click('[data-act=bell]');await p.waitForTimeout(300);
+  ok(!(await p.evaluate(()=>document.body.innerText)).includes('เข้างานเวลา'),mode+': staff bell does not show the check-in notice');
+  await p.click('[data-act=bell]').catch(()=>{});await p.waitForTimeout(200);
   // ออกงาน → บันทึกตำแหน่งออกงานด้วย
   await p.click('#main [data-act=checkout]');await settle(p);await p.click('[data-act=modal-ok]');await p.waitForTimeout(1500);
   const L2=await p.evaluate(()=>{const d=window.__mockdb,me=d.profiles.find(x=>x.username==='malee');const a=d.attendance.filter(x=>x.emp===me.id&&x.check_out).sort((x,y)=>x.check_out<y.check_out?-1:1).pop();return (d.locs||[]).find(l=>l.att_id===a.id&&l.kind==='out')||null;});
@@ -79,10 +85,15 @@ for(const mode of ['ok','denied','unreadable','osmfail']){
   if(mode==='ok'||mode==='unreadable'){
     await p.click('[data-act=theme]');await p.click('[data-act=logout-ask]');await p.click('.thout [data-act=logout]');await p.waitForTimeout(300);
     await p.fill('#lu','admin');await p.fill('#lp','Admin@2026');await p.click('#lbtn');await p.waitForTimeout(800);
+    await p.click('[data-act=bell]');await p.waitForTimeout(300);
+    ok(/เข้างานเวลา|เข้างานสาย/.test(await p.evaluate(()=>document.body.innerText)),mode+': admin bell shows the check-in notice');
+    await p.click('[data-act=bell]').catch(()=>{});await p.waitForTimeout(200);
     const k=await p.evaluate(()=>{const d=window.__mockdb,me=d.profiles.find(x=>x.username==='malee');const a=d.attendance.filter(x=>x.emp===me.id&&x.check_out).sort((x,y)=>x.check_out<y.check_out?-1:1).pop();return a.work_date+'|'+a.shift_id;});
     await p.evaluate(k=>{const el=document.createElement('button');el.setAttribute('data-act','det');el.setAttribute('data-k','slot:'+k);el.id='__x';document.getElementById('main').appendChild(el);},k);
     await p.click('#__x');await p.waitForTimeout(500);
     const dt=await p.evaluate(()=>document.body.innerText);
+    const nOut=await p.evaluate(()=>window.__mockdb.notifications.filter(n=>n.title==='ลงเวลาออกงาน'||n.title==='ออกงานก่อนเวลา').pop()||null);
+    ok(nOut&&(nOut.title==='ออกงานก่อนเวลา'||(nOut.to_ids.length===0&&/ออกงานเวลา/.test(nOut.body))),mode+': check-out notifies admins only ('+(nOut&&nOut.body)+')');
     if(mode==='ok'){
       ok(dt.includes('ตำแหน่งเข้างาน')&&dt.includes('ตำแหน่งออกงาน')&&dt.includes('ถนนทดสอบ'),mode+': admin sees check-in/out location in shift details');
       const href=await p.$eval('a.maplink',e=>e.href).catch(()=>'');
