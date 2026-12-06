@@ -31,7 +31,7 @@ dev/                                            ← ต้นฉบับ + เ�
   supabase/                    SQL ที่เคยใช้ + Edge Function admin-users
 ```
 
-ลำดับ build: ดูใน `build_all.sh` (patch_detail → … → patch_order → patch_profile → … → patch_ui2 → patch_leaveq → patch_gear → patch_avatar → patch_stats → patch_fx → patch_r4 → patch_geotest → patch_mysched → patch_demo → patch_admgrid → build_prod → i18n → make_preview)
+ลำดับ build: ดูใน `build_all.sh` (patch_detail → … → patch_order → patch_profile → … → patch_ui2 → patch_leaveq → patch_gear → patch_avatar → patch_stats → patch_fx → patch_r4 → patch_geotest → patch_mysched → patch_demo → patch_admgrid → patch_workhrs → build_prod → i18n → make_preview)
 (`patch_detail.py` สร้าง `app_src.html` ใหม่จาก `app_src_before_detail.html` ทุกครั้ง)
 
 ## ขั้นตอนทำงาน
@@ -92,6 +92,7 @@ dev/                                            ← ต้นฉบับ + เ�
 - วันหยุดราชการ (`prod/p_hol.js`, ตาราง `holidays`): ทีม A หยุด (`team_works` ในฐานข้อมูล + `teamWorksS` ในเว็บ) · ทีม B ทำตามรอบ · ผู้ดูแลเพิ่ม/ลบผ่าน `admin_set_holiday` · วันหยุดปี 2570 ใส่ตามปฏิทินทั่วไป รอตรวจกับประกาศ ครม.
 - ล้างข้อมูลทดสอบ: `admin_clear_data(from,to,att,sched,notif,rota,dry)` — dry=true นับอย่างเดียว · ไม่แตะ profiles/settings/holidays
 - หน้าตั้งค่าระบบ = **Admin tool** (`prod/p_acc.js`, CSS `patch_admgrid.py`): ปุ่มกรองหมวดแบบขึ้นบรรทัดใหม่ (ไม่มีแถบเลื่อนข้าง, `.settabs`) + ไอคอนกลมเป็นตาราง แบ่ง 3 กลุ่ม (`SET_SECS`: ตั้งค่างาน/ข้อมูล/ทดสอบ) ชื่อสั้นใน `SET_SHORT` · กดไอคอน (`button.stile[data-set-open]`) เปิด popup · การ์ดเพิ่มใหม่ต้องใส่ใน SET_META/SET_ORDER/SET_SHORT และ accIdOf
+- **ชั่วโมงทำงาน = เฉพาะเวลาในกะ** (`workMs` ใน `prod/p_detail.js`, `patch_workhrs.py`): มาก่อน/ออกหลังไม่นับ · มาสาย/ออกก่อนหักออก · ใช้ทุกที่ (รายละเอียด รายงาน สถิติ ประวัติ Excel) · เทสต์ `thrs`
 - **ไม่มีคนทำแทน**: ตัวเลือก `none` ตอนอนุมัติลา (`approve_leave` → `{none:true}` override cover = null) และใน slotEditor (`set_override_days` mode `off`)
 - **คนทำแทนที่เป็น Operation/ผู้ดูแล ไม่ต้องลงเวลา**: `slotInfo` สถานะ `exempt` ป้าย "ไม่ต้องลงเวลา" ไม่นับขาด (ยังเป็น role user)
 - **Mode DEMO** (`prod/p_demo.js`, การ์ด `demoCard` ใน Admin tool › ทดสอบ): `settings.demo_on/demo_from/demo_to` · pg_cron `wifi-demo-tick` ทุก 5 นาทีเรียก `demo_tick()` สุ่มลงเวลา (สาย/ออกก่อน/ลืมน้อยมาก) + ยื่นลา (รอ admin อนุมัติ) ให้ทีม A/B · แถวที่สร้างมี `demo=true` (attendance/leaves/notifications) · ล้างด้วย `admin_demo_clear(dry)` · เทสต์ `tdemo` · เปิดอยู่ 5–31 ธ.ค. 2569
