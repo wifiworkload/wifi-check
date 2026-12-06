@@ -1,10 +1,12 @@
 /* ตำแหน่งตอนเข้า/ออกงาน
    1) เปิดหน้าต่างยืนยันเข้า/ออกงาน → ขอพิกัดจากเครื่อง (navigator.geolocation)
    2) แปลงพิกัดเป็นชื่อสถานที่ด้วย OpenStreetMap (Nominatim, ภาษาไทย)
-   3) กดยืนยันสำเร็จ → บันทึกผ่าน set_my_location (ตาราง attendance_locations: เห็นได้เฉพาะเจ้าตัวและผู้ดูแล)
+   3) กดยืนยันสำเร็จ → บันทึกผ่าน set_my_location (ตาราง attendance_locations: เห็นได้เฉพาะผู้ดูแล — พนักงานไม่เห็นตำแหน่งของตัวเอง)
    ไม่อนุญาต/หาไม่เจอ ก็ยังลงเวลาได้ แต่บันทึกสถานะไว้ให้ผู้ดูแลเห็น
    (หน้าตัวอย่างใช้ window.__geoMock แทนเครื่องจริง) */
 var geo=null;
+/* ตำแหน่ง (ชื่อสถานที่/พิกัด) แสดงเฉพาะผู้ดูแล · พนักงานเห็นแค่ว่าอ่านตำแหน่งได้หรือไม่ */
+function geoAdm(){return !!(me&&me.role==='admin');}
 function geoPlaceOf(a){
   if(!a)return null;
   var parts=[a.amenity||a.building||a.shop||a.office||a.tourism,a.road,a.suburb||a.quarter||a.neighbourhood||a.village,a.city_district||a.district||a.county||a.town||a.municipality,a.city||a.state||a.province],out=[];
@@ -44,6 +46,7 @@ function geoBlocked(){return !geo||geo.status==='wait'||geo.status==='denied';}
 function geoModalHtml(){
   var g=geo;
   if(!g||g.status==='wait')return '<span class="muted">กำลังหาตำแหน่ง…</span>';
+  if(g.status==='ok'&&!geoAdm())return '<span class="chip">อ่านตำแหน่งแล้ว</span> <span class="muted small">พร้อมลงเวลา</span>';
   if(g.status==='ok')return (g.place?'<span class="locp">'+esc(g.place)+'</span>':'<span class="tnum">'+geoCoords(g)+'</span>'+(g.placeWait?' <span class="muted small">กำลังหาชื่อสถานที่…</span>':''))+' <span class="muted small tnum">±'+g.acc+' ม.</span>';
   if(g.status==='denied')return '<span class="chip off">ไม่ได้อนุญาตตำแหน่ง</span><br><span class="small"><b>ต้องอนุญาตให้เข้าถึงตำแหน่งก่อน จึงจะลงเวลาได้</b></span><br><span class="muted small">เปิดที่การตั้งค่าเบราว์เซอร์ (แตะรูปแม่กุญแจข้างที่อยู่เว็บ → ตำแหน่ง → อนุญาต) แล้วกด "ลองใหม่"</span><br><button type="button" class="btn sec sm" data-act="geo-retry" style="margin-top:6px">ลองใหม่</button>';
   return '<span class="chip late">อ่านค่าตำแหน่งไม่ได้</span><br><span class="muted small">ยังลงเวลาได้ ผู้ดูแลจะเห็นว่าอ่านค่าตำแหน่งไม่ได้</span>';
@@ -61,6 +64,7 @@ async function geoSave(kind,attId){
   try{
     var r=await sb.rpc('set_my_location',{p_att:attId,p_kind:kind,p_status:st,p_lat:st==='ok'?g.lat:null,p_lng:st==='ok'?g.lng:null,p_acc:st==='ok'?g.acc:null,p_place:st==='ok'?g.place:null});
     if(r.error)throw r.error;
+    if(!geoAdm())return;
     if(!state.locs)state.locs={};
     state.locs[attId+'|'+kind]={status:st,lat:st==='ok'?g.lat:null,lng:st==='ok'?g.lng:null,acc:st==='ok'?g.acc:null,place:st==='ok'?g.place:null};
     if(!modal&&view==='home')geoHomePaint(attId);
@@ -75,11 +79,12 @@ function locHtml(L,withMap){
     (withMap?' <a class="maplink" href="'+geoMap(L)+'" target="_blank" rel="noopener">ดูแผนที่</a>':'');
 }
 function locRows(a){
-  var h='';
+  var h='';if(!geoAdm())return h;
   [['in','ตำแหน่งเข้างาน'],['out','ตำแหน่งออกงาน']].forEach(function(k){var L=locOf(a,k[0]);if(L)h+='<div><dt>'+k[1]+'</dt><dd>'+locHtml(L,true)+'</dd></div>';});
   return h;
 }
 function homeLoc(io){
+  if(!geoAdm())return '';
   var b=locOf(io,'out'),a=locOf(io,'in'),L=b||a;if(!L)return '';
   return '<p class="ioloc small"><b>'+(b?'ตำแหน่งออกงาน':'ตำแหน่งเข้างาน')+'</b> '+locHtml(L,false)+'</p>';
 }

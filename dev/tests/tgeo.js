@@ -1,3 +1,4 @@
+// พนักงานไม่เห็นตำแหน่งของตัวเอง (หน้าต่างบอกแค่ "อ่านตำแหน่งแล้ว" · หน้าลงเวลาไม่แสดงตำแหน่ง · อ่านตาราง attendance_locations ไม่ได้) เห็นเฉพาะผู้ดูแล
 // ตำแหน่งตอนเข้า/ออกงาน: ขอพิกัดจากเครื่อง → ชื่อสถานที่จาก OpenStreetMap → บันทึก (set_my_location) → แสดงหน้าลงเวลา + รายละเอียดกะของผู้ดูแล (ลิงก์แผนที่)
 // กฎ: ต้องอนุญาตตำแหน่งจึงลงเวลาได้ · อนุญาตแล้วแต่อ่านค่าไม่ได้ → ลงเวลาได้ แสดง "อ่านค่าตำแหน่งไม่ได้" · ระหว่างรอคำตอบ ปุ่มยืนยันกดไม่ได้
 // กรณี: อนุญาต · ไม่อนุญาต (กดไม่ได้ → เปิดสิทธิ์ → ลองใหม่) · อ่านค่าไม่ได้ · OpenStreetMap ใช้ไม่ได้ (แสดงพิกัดแทน)
@@ -36,7 +37,7 @@ for(const mode of ['ok','denied','unreadable','osmfail']){
   await settle(p);
   const mtxt=await p.textContent('#mLoc');
   if(mode==='ok'){
-    ok(mtxt.includes('ถนนทดสอบ')&&mtxt.includes('±20'),mode+': confirm window shows place name + accuracy ('+mtxt.trim()+')');
+    ok(mtxt.includes('อ่านตำแหน่งแล้ว')&&!mtxt.includes('ถนนทดสอบ')&&!mtxt.includes('±')&&!/13\.73/.test(mtxt),mode+': staff confirm window says location found, without place/coords ('+mtxt.trim()+')');
     ok(osm.length===1&&/lat=13\.731/.test(osm[0])&&/accept-language=th/.test(osm[0]),mode+': asked OpenStreetMap once, in Thai');
   }else if(mode==='denied'){
     ok(mtxt.includes('ไม่ได้อนุญาตตำแหน่ง')&&mtxt.includes('ต้องอนุญาต'),mode+': says location must be allowed');
@@ -47,14 +48,14 @@ for(const mode of ['ok','denied','unreadable','osmfail']){
     // เปิดสิทธิ์แล้วกด "ลองใหม่"
     await ctx.grantPermissions(['geolocation']);await ctx.setGeolocation(GEO);
     await p.click('[data-act=geo-retry]');await settle(p);
-    ok((await p.textContent('#mLoc')).includes('ถนนทดสอบ')&&!(await p.$eval('[data-act=modal-ok]',e=>e.disabled)),mode+': after allowing + "try again" → location found, confirm enabled');
+    ok((await p.textContent('#mLoc')).includes('อ่านตำแหน่งแล้ว')&&!(await p.$eval('[data-act=modal-ok]',e=>e.disabled)),mode+': after allowing + "try again" → location found, confirm enabled');
   }else if(mode==='unreadable'){
     ok(mtxt.includes('อ่านค่าตำแหน่งไม่ได้')&&mtxt.includes('ยังลงเวลาได้'),mode+': says location could not be read, can still check in');
     ok(!(await p.$eval('[data-act=modal-ok]',e=>e.disabled)),mode+': confirm enabled');
   }else{
-    ok(/13\.73100, 100\.56700/.test(mtxt),mode+': OpenStreetMap down → shows coordinates ('+mtxt.trim()+')');
+    ok(mtxt.includes('อ่านตำแหน่งแล้ว')&&!/13\.73/.test(mtxt),mode+': OpenStreetMap down → staff still sees no coordinates ('+mtxt.trim()+')');
   }
-  ok((await p.textContent('#modal')).includes('ตำแหน่งเห็นได้เฉพาะคุณและผู้ดูแล'),mode+': privacy note shown');
+  ok((await p.textContent('#modal')).includes('ตำแหน่งเห็นได้เฉพาะผู้ดูแล'),mode+': privacy note says only admins see it');
   await p.click('[data-act=modal-ok]');await p.waitForTimeout(1500);
   ok(await p.$('#main [data-act=checkout]')!==null,mode+': check-in succeeded');
   const L=await lastIn(p);
@@ -65,11 +66,14 @@ for(const mode of ['ok','denied','unreadable','osmfail']){
     if(mode==='osmfail')ok(L.status==='ok'&&L.place===null&&L.lat!==null,mode+': saved coords without place');
   }
   const home=await p.textContent('#main');
-  ok(home.includes('ตำแหน่งเข้างาน')&&(mode==='unreadable'?home.includes('อ่านค่าตำแหน่งไม่ได้'):mode==='osmfail'?home.includes('13.73100'):home.includes('ถนนทดสอบ')),mode+': home shows check-in location');
+  ok(!home.includes('ตำแหน่งเข้างาน')&&!home.includes('ถนนทดสอบ')&&!home.includes('13.731')&&!(await p.$('#main .ioloc')),mode+': staff home does NOT show the location');
   ok(/เข้างานสำเร็จ/.test(home),mode+': success message still shown after location is saved');
   // ออกงาน → บันทึกตำแหน่งออกงานด้วย
   await p.click('#main [data-act=checkout]');await settle(p);await p.click('[data-act=modal-ok]');await p.waitForTimeout(1500);
   const L2=await p.evaluate(()=>{const d=window.__mockdb,me=d.profiles.find(x=>x.username==='malee');const a=d.attendance.filter(x=>x.emp===me.id&&x.check_out).sort((x,y)=>x.check_out<y.check_out?-1:1).pop();return (d.locs||[]).find(l=>l.att_id===a.id&&l.kind==='out')||null;});
+  // โหลดหน้าใหม่ → พนักงานอ่านตำแหน่งจากฐานข้อมูลไม่ได้ และหน้าไม่แสดงตำแหน่ง
+  const vis=await p.evaluate(async()=>{const r=await window.supabase.createClient().from('attendance_locations').select('*');return (r.data||[]).length;}).catch(e=>'err '+e.message);
+  ok(vis===0,mode+': staff cannot read attendance_locations ('+vis+')');
   ok(!!L2&&L2.status===(mode==='unreadable'?'unavailable':'ok'),mode+': check-out location saved');
   // ผู้ดูแลเปิดรายละเอียดกะ → เห็นตำแหน่ง + ลิงก์แผนที่
   if(mode==='ok'||mode==='unreadable'){

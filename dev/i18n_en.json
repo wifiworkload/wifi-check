@@ -1586,5 +1586,7 @@
 "ข้อมูล": "Data",
 "ผู้ดูแลยกเลิก · ": "Cancelled by admin · ",
 "ผู้ดูแลยกเลิก": "Cancelled by admin",
-"พนักงานยกเลิกเอง": "Cancelled by employee"
+"พนักงานยกเลิกเอง": "Cancelled by employee",
+"<p class=\"muted small\">ระบบบันทึกเวลาและตำแหน่งตอนที่กดยืนยัน · ตำแหน่งเห็นได้เฉพาะผู้ดูแล</p>": "<p class=\"muted small\">The time and location are recorded when you tap confirm · only admins can see the location</p>",
+"<span class=\"chip\">อ่านตำแหน่งแล้ว</span> <span class=\"muted small\">พร้อมลงเวลา</span>": "<span class=\"chip\">Location found</span> <span class=\"muted small\">Ready to clock in/out</span>"
 }
