@@ -8,7 +8,8 @@
 --      อ่านไม่ได้ ~2% (unavailable) + หมดเวลา ~1% (timeout)
 --    - ลาป่วย 1–3 วัน · เพิ่มลากิจ (1 วัน ล่วงหน้า 1–7 วัน)
 -- 3) ทุกการเข้า/ออกงาน แจ้งเตือนหาผู้ดูแล (to_ids = '{}' → เฉพาะผู้ดูแลเห็น + Web Push) ไม่ส่งหาพนักงานคนอื่นหรือตัวเอง
---    ถ้าสาย/ออกก่อน ใช้แจ้งเตือน "เข้างานสาย"/"ออกงานก่อนเวลา" เดิมแทน (ผู้ดูแลได้ 1 อันต่อครั้ง ไม่ซ้ำ)
+--    ถ้าสาย/ออกก่อน ใช้แจ้งเตือน "เข้างานสาย"/"ออกงานก่อนเวลา" แทน (ผู้ดูแลได้ 1 อันต่อครั้ง ไม่ซ้ำ)
+--    และแจ้งสาย/ออกก่อน ก็ส่งหาผู้ดูแลอย่างเดียวแล้ว (เดิมส่งหาตัวพนักงานด้วย)
 --    ข้อความ: "<ชื่อ> เข้างานเวลา HH.MI · กะ HH.MI · DD/MM" / "<ชื่อ> ออกงานเวลา ..." · Mode DEMO ส่งแบบเดียวกัน
 
 drop policy if exists attendance_locations_read on public.attendance_locations;
@@ -87,7 +88,7 @@ begin
         n := n + 1;
         perform demo_loc(a.id, w, 'in', p_in, seed);
         if a.late_flag then
-          perform demo_note(array[w],'เข้างานสาย',e.name||' เข้างานสาย '||a.late_min||' นาที (กะ '||to_char(sh.start_time,'HH24.MI')||' · '||to_char(d,'DD/MM')||')','warn');
+          perform demo_note('{}','เข้างานสาย',e.name||' เข้างานสาย '||a.late_min||' นาที (กะ '||to_char(sh.start_time,'HH24.MI')||' · '||to_char(d,'DD/MM')||')','warn');
         else
           perform demo_note('{}','ลงเวลาเข้างาน',e.name||' เข้างานเวลา '||to_char(p_in at time zone 'Asia/Bangkok','HH24.MI')||' · กะ '||to_char(sh.start_time,'HH24.MI')||' · '||to_char(d,'DD/MM'),'');
         end if;
@@ -105,7 +106,7 @@ begin
         n := n + 1;
         perform demo_loc(a.id, w, 'out', p_out, seed);
         if a.early_flag then
-          perform demo_note(array[w],'ออกงานก่อนเวลา',e.name||' ออกงานก่อนเวลา '||a.early_min||' นาที ('||to_char(d,'DD/MM')||')','warn');
+          perform demo_note('{}','ออกงานก่อนเวลา',e.name||' ออกงานก่อนเวลา '||a.early_min||' นาที ('||to_char(d,'DD/MM')||')','warn');
         else
           perform demo_note('{}','ลงเวลาออกงาน',e.name||' ออกงานเวลา '||to_char(p_out at time zone 'Asia/Bangkok','HH24.MI')||' · กะ '||to_char(sh.start_time,'HH24.MI')||' · '||to_char(d,'DD/MM'),'');
         end if;
@@ -187,7 +188,7 @@ begin
   returning * into rec;
 
   if rec.late_flag then
-    perform notify_users(array[me.id],'เข้างานสาย',me.name||' เข้างานสาย '||rec.late_min||' นาที (กะ '||to_char(sh.start_time,'HH24.MI')||' · '||to_char(p_date,'DD/MM')||')','warn');
+    perform notify_users('{}','เข้างานสาย',me.name||' เข้างานสาย '||rec.late_min||' นาที (กะ '||to_char(sh.start_time,'HH24.MI')||' · '||to_char(p_date,'DD/MM')||')','warn');
   else
     -- แจ้งผู้ดูแลเท่านั้น (to_ids ว่าง)
     perform notify_users('{}','ลงเวลาเข้างาน',me.name||' เข้างานเวลา '||to_char(t at time zone 'Asia/Bangkok','HH24.MI')||' · กะ '||to_char(sh.start_time,'HH24.MI')||' · '||to_char(p_date,'DD/MM'),'');
@@ -214,7 +215,7 @@ begin
   update attendance set check_out = t, early_min = greatest(0,early), early_flag = early > 0
    where id = p_id returning * into rec;
   if rec.early_flag then
-    perform notify_users(array[me.id],'ออกงานก่อนเวลา',me.name||' ออกงานก่อนเวลา '||rec.early_min||' นาที ('||to_char(rec.work_date,'DD/MM')||')','warn');
+    perform notify_users('{}','ออกงานก่อนเวลา',me.name||' ออกงานก่อนเวลา '||rec.early_min||' นาที ('||to_char(rec.work_date,'DD/MM')||')','warn');
   else
     -- แจ้งผู้ดูแลเท่านั้น (to_ids ว่าง)
     select start_time into sst from shifts where id = rec.shift_id;

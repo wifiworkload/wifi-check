@@ -70,7 +70,7 @@ for(const mode of ['ok','denied','unreadable','osmfail']){
   ok(/เข้างานสำเร็จ/.test(home),mode+': success message still shown after location is saved');
   // แจ้งเตือนเข้างาน → ส่งหาผู้ดูแลเท่านั้น (to_ids ว่าง) · พนักงานไม่เห็น
   const nIn=await p.evaluate(()=>window.__mockdb.notifications.filter(n=>n.title==='ลงเวลาเข้างาน'||n.title==='เข้างานสาย').pop()||null);
-  ok(nIn&&(nIn.title==='เข้างานสาย'||(nIn.to_ids.length===0&&/เข้างานเวลา \d\d\.\d\d · กะ /.test(nIn.body))),mode+': check-in notifies admins only ('+(nIn&&nIn.body)+')');
+  ok(nIn&&nIn.to_ids.length===0&&(nIn.title==='เข้างานสาย'||(/เข้างานเวลา \d\d\.\d\d · กะ /.test(nIn.body))),mode+': check-in notifies admins only ('+(nIn&&nIn.body)+')');
   await p.click('[data-act=bell]');await p.waitForTimeout(300);
   ok(!(await p.evaluate(()=>document.body.innerText)).includes('เข้างานเวลา'),mode+': staff bell does not show the check-in notice');
   await p.click('[data-act=bell]').catch(()=>{});await p.waitForTimeout(200);
@@ -93,7 +93,7 @@ for(const mode of ['ok','denied','unreadable','osmfail']){
     await p.click('#__x');await p.waitForTimeout(500);
     const dt=await p.evaluate(()=>document.body.innerText);
     const nOut=await p.evaluate(()=>window.__mockdb.notifications.filter(n=>n.title==='ลงเวลาออกงาน'||n.title==='ออกงานก่อนเวลา').pop()||null);
-    ok(nOut&&(nOut.title==='ออกงานก่อนเวลา'||(nOut.to_ids.length===0&&/ออกงานเวลา/.test(nOut.body))),mode+': check-out notifies admins only ('+(nOut&&nOut.body)+')');
+    ok(nOut&&nOut.to_ids.length===0&&(nOut.title==='ออกงานก่อนเวลา'||(/ออกงานเวลา/.test(nOut.body))),mode+': check-out notifies admins only ('+(nOut&&nOut.body)+')');
     if(mode==='ok'){
       ok(dt.includes('ตำแหน่งเข้างาน')&&dt.includes('ตำแหน่งออกงาน')&&dt.includes('ถนนทดสอบ'),mode+': admin sees check-in/out location in shift details');
       const href=await p.$eval('a.maplink',e=>e.href).catch(()=>'');
