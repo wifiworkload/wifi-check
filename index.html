@@ -1674,7 +1674,7 @@ function viewHistory(){
   var today=bkk(now()).date;if(!histMonth)histMonth=today.slice(0,7);
   var recs=state.attendance.filter(function(a){return a.emp===me.id&&a.date.slice(0,7)===histMonth;}).sort(function(a,b){return b.in-a.in;});
   var lateN=recs.filter(function(a){return a.lateFlag;}).length,earlyN=recs.filter(function(a){return a.earlyFlag;}).length;
-  var ms=recs.reduce(function(sum,a){return sum+(a.out?a.out-a.in:0);},0);
+  var ms=recs.reduce(function(sum,a){return sum+workMs(a);},0);
   var rows=recs.map(function(a){
     return '<div class="li"><span><span class="when">'+esc(dayShort(a.date))+'</span> <span class="muted small tnum">'+shiftLabel(shiftById(a.shift))+_tx('</span><br><span class="muted small tnum">เข้า ')+fmtHM(a.in)+_tx(' · ออก ')+(a.out?fmtHM(a.out):_tx('ยังไม่ออก'))+'</span></span><span>'+(a.cover?_tx('<span class="chip mute">ทำแทน</span> '):'')+chipsFor(a)+'</span></div>';
   }).join('')||_tx('<p class="muted" style="padding:10px 0">เดือนนี้ยังไม่มีบันทึก</p>');
@@ -1871,7 +1871,7 @@ function dashData(N,who){
         var z=sh[r.s.id]||(sh[r.s.id]={sum:0,n:0,late:0});z.sum+=off;z.n++;
         hist[off<-15?0:off<0?1:off<15?2:off<=30?3:off<=60?4:5]++;
         if(a.lateFlag){tot.late++;c.late++;p.late++;z.late++;dow[(dowOf(d)+6)%7]++;}else{tot.ok++;c.ok++;p.ok++;T.ok++;}
-        if(a.out){var hrs=(a.out-a.in)/3600000;p.hrs+=hrs;tot.hours+=hrs;if(r.s.team==='A')c.hA+=hrs;else c.hB+=hrs;T.hrs+=hrs;if(a.earlyFlag){tot.early++;p.early++;}}
+        if(a.out){var hrs=workMs(a)/3600000;p.hrs+=hrs;tot.hours+=hrs;if(r.s.team==='A')c.hA+=hrs;else c.hB+=hrs;T.hrs+=hrs;if(a.earlyFlag){tot.early++;p.early++;}}
       }
       if(r.k==='missing'||r.k==='incomplete'){tot.miss++;c.miss++;p.miss++;if(!r.rec){}}
     });
@@ -2126,7 +2126,10 @@ function dk(k){return ' data-act="det" data-k="'+esc(k)+'" role="button" tabinde
 function isFin(r){return ['ok','late','missing','incomplete'].indexOf(r.k)>=0;}
 function offMin(r){return r.rec?Math.trunc((r.rec.in-r.st)/60000):null;}
 function histBucket(off){return off<-15?0:off<0?1:off<15?2:off<=30?3:off<=60?4:5;}
-function hrsOf(r){return r.rec&&r.rec.out?(r.rec.out-r.rec.in)/3600000:0;}
+/* ชั่วโมงทำงาน = เฉพาะช่วงในกะ: มาก่อน/ออกหลังไม่นับ · มาสาย/ออกก่อนหักออกเอง (6 ธ.ค. 2569) */
+function workMs(a){if(!a||!a.out)return 0;var s=shiftById(a.shift);if(!s)return Math.max(0,a.out-a.in);
+  var st=startTs(a.date,s),en=endTs(a.date,s);return Math.max(0,Math.min(a.out,en)-Math.max(a.in,st));}
+function hrsOf(r){return r.rec&&r.rec.out?workMs(r.rec)/3600000:0;}
 function rangeRows(N){
   var t=now(),today=bkk(t).date,idx=attIdx(),out=[];
   for(var i=N-1;i>=0;i--){var d=addDays(dashEnd(),-i);if(d<dataStart())continue;SHIFTS.forEach(function(s){var r=slotInfo(d,s,idx,t);if(r&&(r.w||r.sl.off))out.push(r);});}
@@ -2441,7 +2444,7 @@ function simCheckOut(){
   if(isNaN(t)){r.err=_tx('กรุณาเลือกวันและเวลาออกงาน');return r;}
   if(t<tin){r.err=_tx('เวลาออกงานต้องอยู่หลังเวลาเข้างาน');r.why=_tx('เข้างาน ')+fmtHM(tin)+_tx(' น. วันที่ ')+sd(bkk(tin).date);return r;}
   var en=endTs(d,s),early=Math.floor((en-t)/60000);
-  r.ok=true;r.early=Math.max(0,early);r.flag=early>0;r.hours=(t-tin)/3600000;
+  r.ok=true;r.early=Math.max(0,early);r.flag=early>0;r.hours=Math.max(0,Math.min(t,en)-Math.max(tin,startTs(d,s)))/3600000;
   r.msg=_tx('ออกงานสำเร็จ เวลา ')+fmtHM(t)+_tx(' น. · ')+(r.flag?_tx('ออกก่อน ')+r.early+_tx(' นาที'):_tx('ตรงเวลา'));
   r.detail=early>0?_tx('ออกก่อนเลิกกะ ')+early+_tx(' นาที'):early===0?_tx('ออกตรงเวลาเลิกกะพอดี'):_tx('ออกหลังเลิกกะ ')+(-early)+_tx(' นาที');
   r.notify=r.flag?e.name+_tx(' ออกงานก่อนเวลา ')+r.early+_tx(' นาที (')+d.slice(8)+'/'+d.slice(5,7)+')':'';
@@ -3157,7 +3160,7 @@ function xlReport(){
   var head=[_tx('วันที่'),_tx('วัน'),_tx('ทีม'),_tx('กะ'),_tx('ผู้ประจำกะ'),_tx('ตาราง'),_tx('ผู้ทำงานจริง'),_tx('การลา/หมายเหตุ'),_tx('เข้างาน'),_tx('ออกงาน'),_tx('ชั่วโมง'),_tx('สาย (นาที)'),_tx('ออกก่อน (นาที)'),_tx('สถานะ'),_tx('ผู้ดูแลลงเวลาให้'),_tx('หมายเหตุผู้ดูแล')];
   var data=[head].concat(rows.map(function(r){var a=r.rec,s=r.s,sl=r.sl;
     return [r.d,DOW_TH[dowOf(r.d)],TEAMS[s.team].name,shiftLabel(s),sl.regular?sl.regular.name:'',sl.off?(sl.kind==='swap'?_tx('สลับกะ'):_tx('หยุด')):_tx('ทำงาน'),r.w?r.w.name:'',sl.off?(LEAVE_TH[sl.kind]||sl.note||''):'',
-      a?hhmmOf(a.in):'',a&&a.out?hhmmOf(a.out):'',a&&a.out?Math.round((a.out-a.in)/36e3)/100:'',a&&a.lateFlag?a.late:0,a&&a.earlyFlag?a.early:0,statusText(r),a&&a.byAdmin?_tx('ใช่ (')+fn(emp(a.byAdmin))+')':'',a&&a.byAdmin?a.adminNote:''];}));
+      a?hhmmOf(a.in):'',a&&a.out?hhmmOf(a.out):'',a&&a.out?Math.round(workMs(a)/36e3)/100:'',a&&a.lateFlag?a.late:0,a&&a.earlyFlag?a.early:0,statusText(r),a&&a.byAdmin?_tx('ใช่ (')+fn(emp(a.byAdmin))+')':'',a&&a.byAdmin?a.adminNote:''];}));
   return XL.download([{name:_tx('รายงานรายกะ'),rows:data,widths:[12,9,10,14,20,9,20,16,9,9,8,10,12,22,20,26]}],xlName('report',R.f,R.t));
 }
 function xlForgot(){
@@ -3842,7 +3845,7 @@ function buildRepCsv(rows){
   rows.forEach(function(r){
     var a=r.rec,s=r.s;
     out.push([r.d,DOW_TH[dowOf(r.d)],TEAMS[s.team].name,s.start,s.end,r.sl.regular?r.sl.regular.name:'',r.sl.off?_tx('หยุด'):_tx('ทำงาน'),r.sl.off&&r.sl.cover?r.sl.cover.name:'',r.sl.off?(LEAVE_TH[r.sl.kind]||r.sl.note||''):'',r.w?r.w.name:'',
-      a?bkk(a.in).date+' '+bkk(a.in).hhmm:'',a&&a.out?bkk(a.out).date+' '+bkk(a.out).hhmm:'',a&&a.out?((a.out-a.in)/3600000).toFixed(2):'',a&&a.lateFlag?a.late:0,a&&a.earlyFlag?a.early:0,statusText(r),a&&a.byAdmin?_tx('ผู้ดูแลลงให้ (')+fn(emp(a.byAdmin))+')':'',a&&a.byAdmin?a.adminNote:'']);
+      a?bkk(a.in).date+' '+bkk(a.in).hhmm:'',a&&a.out?bkk(a.out).date+' '+bkk(a.out).hhmm:'',a&&a.out?(workMs(a)/3600000).toFixed(2):'',a&&a.lateFlag?a.late:0,a&&a.earlyFlag?a.early:0,statusText(r),a&&a.byAdmin?_tx('ผู้ดูแลลงให้ (')+fn(emp(a.byAdmin))+')':'',a&&a.byAdmin?a.adminNote:'']);
   });
   return out.map(function(r){return r.map(csvCell).join(',');}).join('\n');
 }
@@ -3872,14 +3875,14 @@ function viewReport(){
   var t=now(),idx=attIdx(),R=repRange(),rows=repRows();
   var cntFin=rows.filter(function(r){return r.rec;}),lateN=cntFin.filter(function(r){return r.rec.lateFlag;}).length,earlyN=cntFin.filter(function(r){return r.rec.earlyFlag;}).length;
   var missN=rows.filter(function(r){return r.k==='missing'||r.k==='incomplete';}).length;
-  var ms=cntFin.reduce(function(sum,r){return sum+(r.rec.out?r.rec.out-r.rec.in:0);},0);
+  var ms=cntFin.reduce(function(sum,r){return sum+workMs(r.rec);},0);
   var offRows=rows.filter(function(r){return r.sl.off;}),lt={vac:0,per:0,sick:0,other:0};
   offRows.forEach(function(r){if(lt[r.sl.kind]!=null)lt[r.sl.kind]++;else lt.other++;});
   var body=rows.map(function(r){
     var s=r.s,sl=r.sl;
     var who=sl.off?'<span class="strike">'+esc(sl.regular?sl.regular.name:'—')+_tx('</span> <span class="chip off">หยุด</span>'):(sl.regular?esc(sl.regular.name):_tx('<span class="muted">ว่าง</span>'));
     var work=sl.off?(r.w?'<b>'+esc(r.w.name)+'</b>'+tagFor(r.w)+_tx(' <span class="chip">ทำแทน</span>'):_tx('<span class="chip off">ไม่มีผู้ทำแทน</span>')):(r.w?esc(r.w.name):'—');
-    return '<tr><td class="tnum">'+esc(dayShort(r.d))+'</td><td class="tnum">'+TEAMS[s.team].name+' · '+shiftLabel(s)+'</td><td>'+who+(sl.off&&(LEAVE_TH[sl.kind]||sl.note)?' <span class="chip mute">'+esc(LEAVE_TH[sl.kind]||sl.note)+'</span>':'')+'</td><td>'+work+'</td><td class="tnum">'+(r.rec?fmtHM(r.rec.in):'—')+'</td><td class="tnum">'+(r.rec&&r.rec.out?fmtHM(r.rec.out):'—')+'</td><td class="tnum">'+(r.rec&&r.rec.out?((r.rec.out-r.rec.in)/3600000).toFixed(1):'—')+'</td><td>'+kChip(r)+adminRemark(r.rec)+'</td></tr>';
+    return '<tr><td class="tnum">'+esc(dayShort(r.d))+'</td><td class="tnum">'+TEAMS[s.team].name+' · '+shiftLabel(s)+'</td><td>'+who+(sl.off&&(LEAVE_TH[sl.kind]||sl.note)?' <span class="chip mute">'+esc(LEAVE_TH[sl.kind]||sl.note)+'</span>':'')+'</td><td>'+work+'</td><td class="tnum">'+(r.rec?fmtHM(r.rec.in):'—')+'</td><td class="tnum">'+(r.rec&&r.rec.out?fmtHM(r.rec.out):'—')+'</td><td class="tnum">'+(r.rec&&r.rec.out?(workMs(r.rec)/3600000).toFixed(1):'—')+'</td><td>'+kChip(r)+adminRemark(r.rec)+'</td></tr>';
   }).join('')||_tx('<tr><td colspan="8" class="muted">ไม่มีข้อมูลในช่วงที่เลือก</td></tr>');
   var cov=offRows.map(function(r){
     return '<div class="li"><span><span class="when">'+esc(dayShort(r.d))+'</span> <span class="muted small tnum">'+TEAMS[r.s.team].name+' '+shiftLabel(r.s)+'</span><br><span class="small"><span class="strike">'+esc(fn(r.sl.regular))+'</span> → '+(r.sl.cover?'<b>'+esc(r.sl.cover.name)+'</b>'+tagFor(r.sl.cover):_tx('<span class="chip off">ยังไม่มีผู้ทำแทน</span>'))+'</span></span><span class="chip mute">'+esc(LEAVE_TH[r.sl.kind]||r.sl.note||_tx('หยุด'))+'</span></div>';
