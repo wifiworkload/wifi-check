@@ -4,7 +4,10 @@ function dk(k){return ' data-act="det" data-k="'+esc(k)+'" role="button" tabinde
 function isFin(r){return ['ok','late','missing','incomplete'].indexOf(r.k)>=0;}
 function offMin(r){return r.rec?Math.trunc((r.rec.in-r.st)/60000):null;}
 function histBucket(off){return off<-15?0:off<0?1:off<15?2:off<=30?3:off<=60?4:5;}
-function hrsOf(r){return r.rec&&r.rec.out?(r.rec.out-r.rec.in)/3600000:0;}
+/* ชั่วโมงทำงาน = เฉพาะช่วงในกะ: มาก่อน/ออกหลังไม่นับ · มาสาย/ออกก่อนหักออกเอง (6 ธ.ค. 2569) */
+function workMs(a){if(!a||!a.out)return 0;var s=shiftById(a.shift);if(!s)return Math.max(0,a.out-a.in);
+  var st=startTs(a.date,s),en=endTs(a.date,s);return Math.max(0,Math.min(a.out,en)-Math.max(a.in,st));}
+function hrsOf(r){return r.rec&&r.rec.out?workMs(r.rec)/3600000:0;}
 function rangeRows(N){
   var t=now(),today=bkk(t).date,idx=attIdx(),out=[];
   for(var i=N-1;i>=0;i--){var d=addDays(today,-i);if(d<dataStart())continue;SHIFTS.forEach(function(s){var r=slotInfo(d,s,idx,t);if(r&&(r.w||r.sl.off))out.push(r);});}

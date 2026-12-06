@@ -47,7 +47,7 @@ function simCheckOut(){
   if(isNaN(t)){r.err='กรุณาเลือกวันและเวลาออกงาน';return r;}
   if(t<tin){r.err='เวลาออกงานต้องอยู่หลังเวลาเข้างาน';r.why='เข้างาน '+fmtHM(tin)+' น. วันที่ '+sd(bkk(tin).date);return r;}
   var en=endTs(d,s),early=Math.floor((en-t)/60000);
-  r.ok=true;r.early=Math.max(0,early);r.flag=early>0;r.hours=(t-tin)/3600000;
+  r.ok=true;r.early=Math.max(0,early);r.flag=early>0;r.hours=Math.max(0,Math.min(t,en)-Math.max(tin,startTs(d,s)))/3600000;
   r.msg='ออกงานสำเร็จ เวลา '+fmtHM(t)+' น. · '+(r.flag?'ออกก่อน '+r.early+' นาที':'ตรงเวลา');
   r.detail=early>0?'ออกก่อนเลิกกะ '+early+' นาที':early===0?'ออกตรงเวลาเลิกกะพอดี':'ออกหลังเลิกกะ '+(-early)+' นาที';
   r.notify=r.flag?e.name+' ออกงานก่อนเวลา '+r.early+' นาที ('+d.slice(8)+'/'+d.slice(5,7)+')':'';

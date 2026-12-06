@@ -14,6 +14,6 @@ a=re.sub(r'<link rel="(manifest|icon|apple-touch-icon)"[^>]*>\s*','',a)
 a=a.replace('</head>\n<body>\n','\n'+banner,1).replace('</body>\n</html>\n','')
 a='<title>WiFi-Check Preview</title>\n<meta name="claude:viewport-fit-sides" content="cover">\n'+a
 open(S+'preview_artifact.html','w',encoding='utf-8').write(a)
-hk=h.replace('(async function boot(){','window.__t={toast:toast,st:function(){return state;}};\n(async function boot(){',1)
+hk=h.replace('(async function boot(){','window.__t={toast:toast,st:function(){return state;},wms:workMs};\n(async function boot(){',1)
 open(S+'preview_hook.html','w',encoding='utf-8').write(hk.replace('<body>\n','<body>\n'+banner,1))  # test-only
 print('ok')

@@ -126,7 +126,7 @@ function xlReport(){
   var head=['วันที่','วัน','ทีม','กะ','ผู้ประจำกะ','ตาราง','ผู้ทำงานจริง','การลา/หมายเหตุ','เข้างาน','ออกงาน','ชั่วโมง','สาย (นาที)','ออกก่อน (นาที)','สถานะ','ผู้ดูแลลงเวลาให้','หมายเหตุผู้ดูแล'];
   var data=[head].concat(rows.map(function(r){var a=r.rec,s=r.s,sl=r.sl;
     return [r.d,DOW_TH[dowOf(r.d)],TEAMS[s.team].name,shiftLabel(s),sl.regular?sl.regular.name:'',sl.off?(sl.kind==='swap'?'สลับกะ':'หยุด'):'ทำงาน',r.w?r.w.name:'',sl.off?(LEAVE_TH[sl.kind]||sl.note||''):'',
-      a?hhmmOf(a.in):'',a&&a.out?hhmmOf(a.out):'',a&&a.out?Math.round((a.out-a.in)/36e3)/100:'',a&&a.lateFlag?a.late:0,a&&a.earlyFlag?a.early:0,statusText(r),a&&a.byAdmin?'ใช่ ('+fn(emp(a.byAdmin))+')':'',a&&a.byAdmin?a.adminNote:''];}));
+      a?hhmmOf(a.in):'',a&&a.out?hhmmOf(a.out):'',a&&a.out?Math.round(workMs(a)/36e3)/100:'',a&&a.lateFlag?a.late:0,a&&a.earlyFlag?a.early:0,statusText(r),a&&a.byAdmin?'ใช่ ('+fn(emp(a.byAdmin))+')':'',a&&a.byAdmin?a.adminNote:''];}));
   return XL.download([{name:'รายงานรายกะ',rows:data,widths:[12,9,10,14,20,9,20,16,9,9,8,10,12,22,20,26]}],xlName('report',R.f,R.t));
 }
 function xlForgot(){

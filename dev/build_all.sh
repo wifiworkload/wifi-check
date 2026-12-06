@@ -34,6 +34,7 @@ python3 patch_geotest.py >/dev/null
 python3 patch_mysched.py >/dev/null
 python3 patch_demo.py >/dev/null
 python3 patch_admgrid.py >/dev/null
+python3 patch_workhrs.py >/dev/null
 python3 build_prod.py >/dev/null
 python3 i18n.py
 python3 make_preview.py >/dev/null
