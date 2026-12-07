@@ -107,11 +107,12 @@ async function refreshData(){
 }
 async function enter(uid){
   curUid=uid;
-  $('main').innerHTML='<p class="muted center" style="padding:40px 0" role="status">กำลังโหลดข้อมูล…</p>';
+  skelShow(uid); // หน้าโครงระหว่างโหลดข้อมูล
   try{await loadAll();}catch(e){loginMsg=errMsg(e);await sb.auth.signOut({scope:'local'});me=null;userThemeOff();renderAll();return false;}
   var e=emp(uid);
   if(!e||!e.active){loginMsg='บัญชีนี้ถูกปิดใช้งาน ติดต่อผู้ดูแล';await sb.auth.signOut({scope:'local'});me=null;userThemeOff();renderAll();return false;}
   me=e;userThemeOn(e); // ธีมของบัญชีนี้
+  try{localStorage.setItem('wc-skel',e.role==='admin'?'admin':'staff');}catch(x){}
   view=e.role==='admin'?'today':'home';schedTeam=(e.team==='B')?'B':'A';schedAnchor=bkk(now()).date;
   editSlot=null;editEmp=null;armed='';modal=null;bellOpen=false;flash=null;dp=null;lvOpen=null;lvReject=null;lvErr='';loginMsg='';
   det=[];lastNoteTs=0;announceNew(true);fxKey='';
