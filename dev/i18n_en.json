@@ -1593,5 +1593,6 @@
 "ผู้ดูแลยกเลิก": "Cancelled by admin",
 "พนักงานยกเลิกเอง": "Cancelled by employee",
 "<p class=\"muted small\">ระบบบันทึกเวลาและตำแหน่งตอนที่กดยืนยัน · ตำแหน่งเห็นได้เฉพาะผู้ดูแล</p>": "<p class=\"muted small\">The time and location are recorded when you tap confirm · only admins can see the location</p>",
-"><dt>ตำแหน่ง</dt><dd id=\"mLoc\" aria-live=\"polite\">": "><dt>Location</dt><dd id=\"mLoc\" aria-live=\"polite\">"
+"><dt>ตำแหน่ง</dt><dd id=\"mLoc\" aria-live=\"polite\">": "><dt>Location</dt><dd id=\"mLoc\" aria-live=\"polite\">",
+"มีเวอร์ชันใหม่ · แตะเพื่อโหลด": "New version available · Tap to reload"
 }
