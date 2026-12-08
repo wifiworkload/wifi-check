@@ -94,8 +94,51 @@ Q.prototype.then=function(res,rej){
     if(this.ord){var k=this.ord[0],a=this.ord[1];rows=rows.slice().sort(function(x,y){return (x[k]>y[k]?1:x[k]<y[k]?-1:0)*(a?1:-1);});}
     if(this.lim)rows=rows.slice(0,this.lim);if(this.rng)rows=rows.slice(this.rng[0],this.rng[1]+1);data=this.single?(rows[0]||null):rows.slice();}
   return Promise.resolve({data:data,error:null}).then(res,rej);};
+// สรุปการเข้างานประจำวัน (จำลอง summary_data / summary_text ในฐานข้อมูล)
+function sumHm(ts){return new Date(ts+252e5).toISOString().slice(11,16).replace(':','.');}
+function sumData(d){
+  var res={date:d,late_after:db.settings[0].late_after};
+  ['A','B'].forEach(function(t){
+    var works=teamWorks(t,d),rows=[];
+    if(works)Object.keys(SH).filter(function(s){return SH[s][0]===t;}).sort(function(a,b){return SH[a][1]<SH[b][1]?-1:SH[a][1]>SH[b][1]?1:a<b?-1:1;}).forEach(function(sid){
+      var ov=db.overrides.find(function(o){return o.work_date===d&&o.shift_id===sid;}),w=ov?ov.cover:regOf(db,d,sid);if(!w)return;
+      var e=db.profiles.find(function(p){return p.id===w&&p.role==='staff'&&(p.team==='A'||p.team==='B');});if(!e)return;
+      var a=db.attendance.find(function(x){return x.work_date===d&&x.shift_id===sid;}),k;
+      if(a)k=a.late_flag?'late':'ok';
+      else if(db.leaves.some(function(l){return l.emp===w&&l.status==='approved'&&l.from_date<=d&&d<=l.to_date;}))k='leave';
+      else k='miss';
+      var s=st(d,sid);
+      rows.push({name:e.name,shift:sid,start:sumHm(s),end:sumHm(s+SH[sid][2]*6e4),k:k,cover:!!ov,late:a&&a.late_flag?a.late_min:0,early:a&&a.early_flag?a.early_min:0,
+        cin:a?sumHm(Date.parse(a.check_in)):null,cout:a&&a.check_out?sumHm(Date.parse(a.check_out)):null,noout:!!a&&!a.check_out});
+    });
+    var lv=db.leaves.filter(function(l){var p=db.profiles.find(function(x){return x.id===l.emp;});return l.status==='approved'&&l.from_date<=d&&d<=l.to_date&&p&&p.team===t&&p.role==='staff';})
+      .map(function(l){return {name:db.profiles.find(function(x){return x.id===l.emp;}).name,type:l.type};});
+    res[t]={works:works,hol:HOLS[d]||null,rows:rows,leave:lv};
+  });
+  return res;
+}
+function sumText(j){
+  var out=['A','B'].map(function(t){
+    var tm=j[t];if(!tm.works)return 'ทีม '+t+' — วันหยุด';
+    var ok=tm.rows.filter(function(r){return r.k==='ok';}).length,lt=tm.rows.filter(function(r){return r.k==='late';}).map(function(r){return r.name+' '+r.late+' นาที';}),
+      ms=tm.rows.filter(function(r){return r.k==='miss';}).map(function(r){return r.name;}),lv=tm.leave.map(function(x){return x.name;});
+    if(!tm.rows.length&&!lv.length)return 'ทีม '+t+' — ไม่มีกะ';
+    var p=['ตรงเวลา '+ok];
+    if(lt.length)p.push('มาสาย '+lt.length+' ('+lt.join(', ')+')');
+    if(ms.length)p.push('ไม่ลงเวลา '+ms.length+' ('+ms.join(', ')+')');
+    if(lv.length)p.push('ลางาน '+lv.length+' ('+lv.join(', ')+')');
+    return 'ทีม '+t+' — '+p.join(' · ');
+  });
+  return j.date.slice(8,10)+'/'+j.date.slice(5,7)+' · '+out.join(' | ');
+}
+// หน้าตัวอย่าง (window.__dsumDemo): เหมือนระบบส่งสรุปของเมื่อวานไปแล้วตอน 08.00 วันนี้
+(function(){var s0=db.settings[0];s0.sum_on=true;s0.sum_time='08:00:00';s0.sum_sent=null;
+  if(!window.__dsumDemo)return;var td=bkk(Date.now()),t8=Date.parse(td+'T08:00:00+07:00');if(Date.now()<t8)t8-=864e5,td=addDays(td,-1);
+  s0.sum_sent=td;db.notifications.push({id:'nsum',ts:new Date(t8).toISOString(),to_ids:[],title:'สรุปการเข้างานเมื่อวาน',body:sumText(sumData(addDays(td,-1))),kind:'sum'});})();
 function fail(m){return {data:null,error:{message:m}};}
 var RPC={
+ daily_summary:function(a){if(session.role!=='admin')throw new Error('เฉพาะผู้ดูแลระบบ');var td=bkk(Date.now());if(!a.p_date||a.p_date>td||a.p_date<addDays(td,-366))throw new Error('วันที่ไม่ถูกต้อง');return sumData(a.p_date);},
+ admin_set_summary:function(a){if(session.role!=='admin')throw new Error('เฉพาะผู้ดูแลระบบ');if(!a.p_time)throw new Error('เลือกเวลาส่งสรุป');var s0=db.settings[0];s0.sum_on=!!a.p_on;s0.sum_time=String(a.p_time).slice(0,5)+':00';return null;},
  set_my_prefs:function(a){var p=db.profiles.find(function(x){return x.id===session.uid;});if(!p)throw new Error('ยังไม่ได้ล็อกอิน');p.prefs=JSON.parse(JSON.stringify(a.p_prefs||{}));return null;},
  admin_set_quota:function(a){if(session.role!=='admin')throw new Error('เฉพาะผู้ดูแลระบบ');if(!a.p_emps||!a.p_emps.length)throw new Error('เลือกพนักงานอย่างน้อย 1 คน');db.lq=db.lq||[];db.lql=db.lql||[];var s0=db.settings[0],c=0;
    a.p_emps.forEach(function(e){var r=db.lq.find(function(x){return x.emp===e&&x.yr===a.p_yr&&x.type===a.p_type;}),o=r?r.days:s0['q_'+a.p_type],n=Math.max(0,Math.min(366,a.p_mode==='set'?a.p_days:o+a.p_days));

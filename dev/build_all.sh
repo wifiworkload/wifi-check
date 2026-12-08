@@ -35,6 +35,7 @@ python3 patch_mysched.py >/dev/null
 python3 patch_demo.py >/dev/null
 python3 patch_admgrid.py >/dev/null
 python3 patch_workhrs.py >/dev/null
+python3 patch_dsum.py >/dev/null
 python3 build_prod.py >/dev/null
 python3 patch_skel.py >/dev/null
 python3 patch_sw.py >/dev/null

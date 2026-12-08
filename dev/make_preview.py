@@ -7,7 +7,8 @@ assert 'mockdb' in h
 banner='<div style="background:#FFF4CC;color:#5C4400;padding:8px 16px;font:14px system-ui;text-align:center;line-height:1.6">ตัวอย่างสำหรับอนุมัติ · ข้อมูลจำลอง ไม่เชื่อมฐานข้อมูลจริง<br>ลองล็อกอิน: <b>admin</b> / <b>Admin@2026</b> (ผู้ดูแล) · <b>somchai</b> / <b>Temp1234!</b> (บัญชีรหัสชั่วคราว จะถูกให้ตั้งรหัสใหม่) · พนักงานอื่น เช่น <b>malee</b> / <b>Temp1234!</b></div>\n'
 open(S+'preview_detail.html','w',encoding='utf-8').write(h.replace('<body>\n','<body>\n'+banner,1))
 # artifact version: no doc skeleton, no relative asset links
-a=h
+a=h.replace('<script>\n'+m,'<script>window.__dsumDemo=1; // หน้าตัวอย่าง: แสดงสรุปประจำวันที่ระบบส่งแล้ว\n</script>\n<script>\n'+m,1)
+assert '__dsumDemo=1' in a
 a=re.sub(r'<!doctype html>\s*<html[^>]*>\s*<head>\s*','',a,flags=re.I)
 a=re.sub(r'<meta charset[^>]*>\s*<meta name="viewport"[^>]*>\s*','',a)
 a=re.sub(r'<link rel="(manifest|icon|apple-touch-icon)"[^>]*>\s*','',a)

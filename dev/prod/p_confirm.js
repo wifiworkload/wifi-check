@@ -7,6 +7,7 @@ var CF_ACTS={
   'lv-cancel':function(){return 'ยกเลิกคำขอลานี้?';},
   'lv-approve':function(b){var l=state.leaves.find(function(x){return x.id===b.getAttribute('data-id');}),e=l&&emp(l.emp);return 'อนุมัติ'+(l?LEAVE_TH[l.type]:'การลา')+(e?' ของ '+e.name:'')+(l?' ('+l.days+' วัน)':'')+'?';},
   'save-rules':1,'save-emp':1,'save-slot':1,'save-att':1,'save-days':1,'rota-save':1,'rotab-save':1,'hol-add':1,'apply-csv':1,'flex-save':1,'lvq-def':1,'name-save':1,
+  'dsum-save':function(){var c=dsumCfg(),on=dsumUi.on==null?c.on:dsumUi.on,el=$('dsumTime'),t=(el&&el.value||c.time).slice(0,5);return on?'ส่งสรุปการเข้างานของเมื่อวานให้ผู้ดูแลทุกวัน เวลา '+t+' น.?':'ปิดการส่งสรุปการเข้างานประจำวัน?';},
   'demo-save':function(){var c=demoCfg(),on=demoUi.on==null?c.on:demoUi.on;return on?'เปิด Mode DEMO ตั้งแต่ '+thDate(dv.demoFrom||c.from,{day:'numeric',month:'short'})+' ถึง '+thDate(dv.demoTo||c.to,{day:'numeric',month:'short',year:'numeric'})+'? ระบบจะลงเวลาและยื่นลาแทนพนักงานประจำกะ':'ปิด Mode DEMO?';}
 };
 function cfText(b){var t=(b.textContent||'').replace(/\s+/g,' ').trim();return t?'ยืนยัน "'+t+'"?':'ยืนยันการทำรายการนี้?';}

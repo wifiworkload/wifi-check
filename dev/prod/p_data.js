@@ -70,7 +70,7 @@ async function loadAll(){
   if(q[0].data)clockOffset=Date.parse(q[0].data)-Date.now();
   var S=emptyState();
   S.employees=(q[1].data||[]).map(mapEmp);
-  if(q[2].data){var sd0=q[2].data;S.settings={openBefore:sd0.open_before,lateAfter:sd0.late_after,q:{vac:sd0.q_vac==null?10:sd0.q_vac,per:sd0.q_per==null?3:sd0.q_per,sick:sd0.q_sick==null?30:sd0.q_sick},allowAvatar:!!sd0.allow_avatar,allowName:!!sd0.allow_name,showCover:sd0.show_cover!==false,demoOn:!!sd0.demo_on,demoFrom:sd0.demo_from||'',demoTo:sd0.demo_to||''};}
+  if(q[2].data){var sd0=q[2].data;S.settings={openBefore:sd0.open_before,lateAfter:sd0.late_after,q:{vac:sd0.q_vac==null?10:sd0.q_vac,per:sd0.q_per==null?3:sd0.q_per,sick:sd0.q_sick==null?30:sd0.q_sick},allowAvatar:!!sd0.allow_avatar,allowName:!!sd0.allow_name,showCover:sd0.show_cover!==false,demoOn:!!sd0.demo_on,demoFrom:sd0.demo_from||'',demoTo:sd0.demo_to||'',sumOn:sd0.sum_on!==false,sumTime:String(sd0.sum_time||'08:00').slice(0,5),sumSent:sd0.sum_sent||''};}
   (q[3].data||[]).forEach(function(o){S.overrides[o.work_date+'|'+o.shift_id]={off:true,cover:o.cover,note:o.note||'',kind:o.kind||'',leave:o.leave_id,by:o.set_by,ts:Date.parse(o.set_at)};});
   S.attendance=(q[4].data||[]).map(function(a){return {id:a.id,emp:a.emp,date:a.work_date,shift:a.shift_id,in:Date.parse(a.check_in),out:a.check_out?Date.parse(a.check_out):null,late:a.late_min,lateFlag:a.late_flag,early:a.early_min,earlyFlag:a.early_flag,cover:a.is_cover,byAdmin:a.by_admin||null,adminNote:a.admin_note||'',demo:!!a.demo};});
   S.leaves=(q[5].data||[]).map(function(l){return {id:l.id,emp:l.emp,type:l.type,from:l.from_date,to:l.to_date,days:l.days,reason:l.reason||'',status:l.status,note:l.note||'',by:l.decided_by,decidedTs:l.decided_at?Date.parse(l.decided_at):null,ts:Date.parse(l.created_at),byAdmin:l.by_admin||null,demo:!!l.demo};});
@@ -103,7 +103,7 @@ function announceNew(first){
 }
 async function refreshData(){
   if(!me||busy)return;
-  try{await loadAll();announceNew(false);renderChrome();if(det.length)renderDet();if(!modal&&!dp&&(view==='home'||(view==='today'&&!document.querySelector('details.tv[open]'))))renderView();}catch(e){}
+  try{await loadAll();announceNew(false);renderChrome();setTimeout(dsumAuto,0);if(det.length)renderDet();if(!modal&&!dp&&(view==='home'||(view==='today'&&!document.querySelector('details.tv[open]'))))renderView();}catch(e){}
 }
 async function enter(uid){
   curUid=uid;
@@ -116,6 +116,6 @@ async function enter(uid){
   view=e.role==='admin'?'today':'home';schedTeam=(e.team==='B')?'B':'A';schedAnchor=bkk(now()).date;
   editSlot=null;editEmp=null;armed='';modal=null;bellOpen=false;flash=null;dp=null;lvOpen=null;lvReject=null;lvErr='';loginMsg='';
   det=[];lastNoteTs=0;announceNew(true);fxKey='';
-  renderAll();pushResume();setTimeout(function(){if(document.querySelector('.bellwrap .badge'))bellRing();},700);return true;
+  renderAll();pushResume();setTimeout(function(){if(document.querySelector('.bellwrap .badge'))bellRing();},700);setTimeout(dsumAuto,900);return true;
 }
 
