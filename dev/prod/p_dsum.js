@@ -3,7 +3,7 @@
    หน้าเว็บผู้ดูแล: หน้าต่างสรุปเด้งวันละครั้ง หลังระบบส่งสรุปของวันนี้แล้ว (settings.sum_sent = วันนี้) · จำว่าเห็นแล้วในเครื่อง (wc-dsum-<id>)
    เลื่อนดูวันก่อน ๆ ได้ (daily_summary) · เปิด/ปิด + เวลาส่ง ตั้งที่ Admin tool › กฎ (การ์ด dsumCard, admin_set_summary) */
 var dsum={open:false,d:'',data:null,busy:false,err:''},dsumUi={on:null,msg:'',err:'',busy:false};
-function dsumCfg(){var s=ST();return {on:s.sumOn!==false,time:s.sumTime||'08:00',sent:s.sumSent||''};}
+function dsumCfg(){var s=ST();return {on:s.sumOn!==false,time:s.sumTime||'09:00',sent:s.sumSent||''};}
 function dsumKey(){return 'wc-dsum-'+(me&&me.id);}
 function dsumMin(m){m=+m||0;return m<60?m+' นาที':Math.floor(m/60)+' ชม.'+(m%60?' '+(m%60)+' นาที':'');}
 /* เด้งเอง: ผู้ดูแล + เปิดใช้ + ระบบส่งของวันนี้แล้ว + ยังไม่เคยเห็นวันนี้ + ไม่มีหน้าต่างอื่นเปิดอยู่ */

@@ -49,7 +49,7 @@ await p.click('[data-set-tab=rule]');await p.waitForTimeout(80);
 ok(JSON.stringify(await p.$$eval('#main .stile:not([hidden])',e=>e.map(x=>x.dataset.tile)))==='["rules","dsum"]','rules tab has the daily summary tile');
 await p.click('[data-set-open=dsum]');await p.waitForTimeout(150);
 t=await p.textContent('#dsumCard');
-ok(t.includes('ส่งของวันนี้แล้ว')&&await p.$('#dsumCard [data-act=dsum-sw][aria-checked=true]')!==null&&(await p.inputValue('#dsumTime'))==='08:00','card: on, 08:00, sent today');
+ok(t.includes('ส่งของวันนี้แล้ว')&&await p.$('#dsumCard [data-act=dsum-sw][aria-checked=true]')!==null&&(await p.inputValue('#dsumTime'))==='09:00','card: on, 09:00, sent today');
 await p.fill('#dsumTime','07:30');await p.dispatchEvent('#dsumTime','change');
 await p.click('#dsumCard [data-act=dsum-save]');
 ok((await p.textContent('#cfbox')).includes('07:30'),'asks to confirm before saving');

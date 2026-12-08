@@ -131,9 +131,9 @@ function sumText(j){
   });
   return j.date.slice(8,10)+'/'+j.date.slice(5,7)+' · '+out.join(' | ');
 }
-// หน้าตัวอย่าง (window.__dsumDemo): เหมือนระบบส่งสรุปของเมื่อวานไปแล้วตอน 08.00 วันนี้
-(function(){var s0=db.settings[0];s0.sum_on=true;s0.sum_time='08:00:00';s0.sum_sent=null;
-  if(!window.__dsumDemo)return;var td=bkk(Date.now()),t8=Date.parse(td+'T08:00:00+07:00');if(Date.now()<t8)t8-=864e5,td=addDays(td,-1);
+// หน้าตัวอย่าง (window.__dsumDemo): เหมือนระบบส่งสรุปของเมื่อวานไปแล้วตอน 09.00 วันนี้
+(function(){var s0=db.settings[0];s0.sum_on=true;s0.sum_time='09:00:00';s0.sum_sent=null;
+  if(!window.__dsumDemo)return;var td=bkk(Date.now()),t8=Date.parse(td+'T09:00:00+07:00');if(Date.now()<t8)t8-=864e5,td=addDays(td,-1);
   s0.sum_sent=td;db.notifications.push({id:'nsum',ts:new Date(t8).toISOString(),to_ids:[],title:'สรุปการเข้างานเมื่อวาน',body:sumText(sumData(addDays(td,-1))),kind:'sum'});})();
 function fail(m){return {data:null,error:{message:m}};}
 var RPC={

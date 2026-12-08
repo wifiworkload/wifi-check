@@ -1,12 +1,12 @@
 -- สรุปการเข้างานประจำวัน (8 ธ.ค. 2569) — migration daily_summary
--- ทุกวันตามเวลาที่ตั้ง (ค่าตั้งต้น 08.00 น.) ส่งสรุป "เมื่อวาน" ใครตรงเวลา / มาสาย / ไม่ลงเวลา / ลา แยกทีม A / B
+-- ทุกวันตามเวลาที่ตั้ง (ค่าตั้งต้น 09.00 น. — กะข้ามคืนของเมื่อวานจบครบ (ช้าสุด 08.30)) ส่งสรุป "เมื่อวาน" ใครตรงเวลา / มาสาย / ไม่ลงเวลา / ลา แยกทีม A / B
 -- ส่งหาผู้ดูแลอย่างเดียว (notify_users to_ids ว่าง → push_claim ส่ง Web Push เฉพาะผู้ดูแล)
 -- เปิด/ปิด + เวลา ตั้งที่ Admin tool (settings.sum_on / sum_time) · ส่งวันละครั้ง (settings.sum_sent = วันที่ส่งล่าสุด)
 -- pg_cron 'wifi-daily-summary' ทุกนาทีเรียก summary_tick() (เช็กเวลาอย่างเดียว เบามาก)
 -- หน้าเว็บผู้ดูแลเรียก daily_summary(วันที่) เพื่อแสดงหน้าต่างสรุป (วันละครั้ง) และเลื่อนดูวันก่อน ๆ ได้
 
 alter table public.settings add column if not exists sum_on boolean not null default true;
-alter table public.settings add column if not exists sum_time time not null default '08:00';
+alter table public.settings add column if not exists sum_time time not null default '09:00';
 alter table public.settings add column if not exists sum_sent date;
 
 -- ข้อมูลสรุปของวันหนึ่ง (ใช้ภายใน: cron + daily_summary)
