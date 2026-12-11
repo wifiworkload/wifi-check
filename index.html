@@ -1387,10 +1387,13 @@ function renderChrome(){
     nav.innerHTML='';nav.hidden=true;demo.innerHTML='';return;
   }
   shell.classList.add('in');top.className='topbar in';
+  var bp0=top.querySelector('.pop'),bsc=bp0?bp0.scrollTop:0,bfe=document.activeElement,bfid=bp0&&bfe&&bp0.contains(bfe)?bfe.getAttribute('data-id'):null; // จำตำแหน่งเลื่อนของรายการแจ้งเตือน
   var u=unread(),t=bkk(now());
   top.innerHTML=brandHtml()+(me.role==='admin'&&demoActive()?_tx('<button class="demopill" data-act="demo-go" title="Mode DEMO เปิดอยู่: ระบบลงเวลาแทนพนักงาน">DEMO</button>'):'')+'<div class="top-right">'+
     '<div class="user">'+(me.mustChange?'<div class="uname">':_tx('<button class="uname ubtn" data-act="profile" title="โปรไฟล์">'))+'<b>'+esc(me.name)+'</b><span>'+esc(teamLabel(me))+'</span>'+(me.mustChange?'</div>':'</button>')+'</div>'+
     '<div class="bellwrap"><button class="iconbtn'+ringCls()+_tx('" data-act="bell" aria-label="แจ้งเตือน')+(u?' '+u+_tx(' รายการที่ยังไม่อ่าน'):'')+'" aria-expanded="'+bellOpen+'" aria-haspopup="dialog">'+ico(ICONS.bell)+(u?'<span class="badge">'+(u>9?'9+':u)+'</span>':'')+'</button>'+(bellOpen?bellPanel():'')+'</div>'+themeBtn()+'</div>';
+  var bp1=bellOpen&&top.querySelector('.pop');
+  if(bp1){if(bsc)bp1.scrollTop=bsc;if(bfid){var bfb=bp1.querySelector('[data-id="'+bfid+'"]');if(bfb)try{bfb.focus({preventScroll:true});}catch(e){}}}
   nav.hidden=!!me.mustChange;
   var pl=pendingLeaves();
   nav.innerHTML=tabList().map(function(x){
