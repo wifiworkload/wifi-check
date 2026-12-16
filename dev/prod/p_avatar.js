@@ -60,6 +60,8 @@ function permCard(){
     sw('avatar',ST().allowAvatar,'อนุญาตให้แก้รูปของตัวเอง','เปิด: พนักงานเปลี่ยน/ลบรูปโปรไฟล์ของตัวเองได้')+
     sw('name',ST().allowName,'อนุญาตให้แก้ชื่อของตัวเอง','เปิด: พนักงานแก้ชื่อที่แสดงของตัวเองได้')+
     sw('cover',ST().showCover,'ให้เห็นชื่อผู้ทำแทนวันที่ตัวเองหยุด','เปิด: พนักงานเห็นว่าใครมาทำแทนในวันที่ตัวเองหยุด/ลา · ปิด: เห็นแค่ว่าหยุด')+
+    sw('theme',ST().allowTheme,'อนุญาตให้เลือกธีมเอง','เปิด: พนักงานเลือก White / Black / Liquid Glass / กำหนดสีเอง ได้ · ปิด: สลับได้แค่โหมดกลางวัน / กลางคืน')+
+    sw('geo',ST().geoRequired!==false,'ต้องอนุญาตตำแหน่งก่อนลงเวลา','เปิด: ต้องอนุญาตตำแหน่งจึงกดเข้า/ออกงานได้ และบันทึกตำแหน่ง · ปิด: ลงเวลาได้เลย ไม่ขอและไม่บันทึกตำแหน่ง')+
     '</div></section>';
 }
 document.addEventListener('input',function(e){if(e.target&&e.target.id==='myName'){nameEd=e.target.value;}});
@@ -80,7 +82,7 @@ document.addEventListener('click',async function(e){
   }
   if(a==='perm-set'){
     e.stopPropagation();if(me.role!=='admin'||busy)return;var k=b.getAttribute('data-k'),on=b.getAttribute('aria-checked')!=='true';busy=true;
-    try{await rpc('admin_set_profile_perms',{p_avatar:k==='avatar'?on:null,p_name:k==='name'?on:null,p_cover:k==='cover'?on:null});await loadAll();}catch(er){toast('บันทึกไม่สำเร็จ',errMsg(er),'warn');}
+    try{await rpc('admin_set_profile_perms',{p_avatar:k==='avatar'?on:null,p_name:k==='name'?on:null,p_cover:k==='cover'?on:null,p_theme:k==='theme'?on:null,p_geo:k==='geo'?on:null});await loadAll();}catch(er){toast('บันทึกไม่สำเร็จ',errMsg(er),'warn');}
     busy=false;renderView();var nb=document.querySelector('[data-act="perm-set"][data-k="'+k+'"]');if(nb)try{nb.focus({preventScroll:true});}catch(x){}return;
   }
 },true);

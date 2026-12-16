@@ -1656,5 +1656,11 @@
 "> ล็อกไว้กะนี้ (ไม่หมุน)</label></div>": "> Lock on this shift (no rotation)</label></div>",
 "กะที่ล็อกต้องมีคนอยู่": "A locked shift must have someone on it",
 "ล็อกกะ · ": "Locked shift · ",
-"ล็อกไว้กะนี้ ไม่หมุน": "Locked on this shift, not rotating"
+"ล็อกไว้กะนี้ ไม่หมุน": "Locked on this shift, not rotating",
+"<p class=\"small muted thlock\">ผู้ดูแลกำหนดให้เลือกได้แค่โหมดกลางวัน / กลางคืน</p>": "<p class=\"small muted thlock\">Your admin allows only day / night mode</p>",
+"<span class=\"muted\">ไม่ขอตำแหน่ง (ผู้ดูแลปิดไว้)</span>": "<span class=\"muted\">Location not requested (turned off by admin)</span>",
+"ต้องอนุญาตตำแหน่งก่อนลงเวลา": "Require location permission to check in/out",
+"อนุญาตให้เลือกธีมเอง": "Allow choosing a theme",
+"เปิด: ต้องอนุญาตตำแหน่งจึงกดเข้า/ออกงานได้ และบันทึกตำแหน่ง · ปิด: ลงเวลาได้เลย ไม่ขอและไม่บันทึกตำแหน่ง": "On: location must be allowed to check in/out, and it is saved · Off: check in/out right away, location is not asked for or saved",
+"เปิด: พนักงานเลือก White / Black / Liquid Glass / กำหนดสีเอง ได้ · ปิด: สลับได้แค่โหมดกลางวัน / กลางคืน": "On: staff can pick White / Black / Liquid Glass / custom colour · Off: only day / night mode"
 }
