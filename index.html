@@ -243,6 +243,14 @@ button.cell:hover{border-color:var(--brand-strong)}
 .demo .dfield{min-height:36px;padding:4px 10px;width:auto;min-width:0}
 .row .dfield{width:auto}
 #dpbox .overlay{z-index:50}
+/* หน้าลงเวลา โหมดกะทัดรัด: เวลาเข้า–ออกงานเป็นแถวเดียว */
+.card.hero.tight .iotimes{gap:6px;margin-top:2px}
+.card.hero.tight .iotimes span{flex-direction:row;gap:6px;min-width:0;padding:2px 10px;align-items:baseline}
+.card.hero.tight .iotimes b{font-size:16px}
+.card.hero.tight .iotimes small{font-size:12px}
+.card.hero.tight2>p.muted.center:first-child{display:none}
+.card.hero.tight2 .ring{margin:6px auto}
+
 /* ล็อกกะ */
 .rfix{display:flex;align-items:center;gap:6px;margin:6px 0 0;font-size:13.5px;font-weight:500;color:var(--muted);cursor:pointer}
 .rfix input{width:18px;height:18px;margin:0;accent-color:var(--brand-strong)}
@@ -1539,17 +1547,18 @@ function checkCardHtml(){
     _tx('<p class="center muted small rules" style="margin-top:8px">เปิดให้ลงเวลาก่อนเริ่มกะ ')+O+_tx(' นาที · สายเมื่อเกิน ')+L+_tx(' นาทีหลังเริ่มกะ</p></section>');
 }
 /* ปุ่มลงเวลาใหญ่ที่สุดเท่าที่การ์ดยังพอดีจอ (ไม่ต้องเลื่อน) */
-var ringRO=null,ringTight=false;
+var ringRO=null,ringTight=false,ringTight2=false;
 function fitRing(){
   var ring=document.querySelector('#main .ring'),card=ring&&ring.closest('.card');if(!ring||!card)return;
-  card.classList.toggle('tight',ringTight);
+  card.classList.toggle('tight',ringTight);card.classList.toggle('tight2',ringTight2);
   var nav=$('nav'),nr=nav&&!nav.hidden?nav.getBoundingClientRect():null;
   var bottom=nr&&nr.top>innerHeight/2?nr.top:innerHeight;
   var maxW=Math.min(340,document.documentElement.clientWidth*0.84);
   var cr=card.getBoundingClientRect(),rw=ring.getBoundingClientRect().width;
   var top=cr.top+(window.scrollY||0),other=cr.height-rw,room=bottom-top-other-12;
   /* จอเล็กมาก/ตัวอักษรใหญ่: ซ่อนบรรทัดกฎเวลา ลดขนาดนาฬิกา (ค้างไว้จนกว่าจะหมุนจอ/เปลี่ยนขนาดจอ) */
-  if(!ringTight&&room<200){ringTight=true;card.classList.add('tight');requestAnimationFrame(fitRing);return;}
+  if(!ringTight&&room<250){ringTight=true;card.classList.add('tight');requestAnimationFrame(fitRing);return;}
+  if(ringTight&&!ringTight2&&room<170){ringTight2=true;card.classList.add('tight2');requestAnimationFrame(fitRing);return;}
   var want=Math.floor(Math.max(ringTight?150:170,Math.min(maxW,room)));
   if(Math.abs(want-rw)>1)ring.style.setProperty('--rw',want+'px');
   if(window.ResizeObserver&&(!ringRO||ringRO.card!==card)){
@@ -1557,7 +1566,7 @@ function fitRing(){
     ringRO=new ResizeObserver(function(){requestAnimationFrame(fitRing);});ringRO.card=card;ringRO.observe(card);
   }
 }
-window.addEventListener('orientationchange',function(){ringTight=false;});
+window.addEventListener('orientationchange',function(){ringTight=false;ringTight2=false;});
 try{if(document.fonts&&document.fonts.ready)document.fonts.ready.then(function(){if(me&&view==='home')fitRing();});}catch(e){}
 function viewHome(){
   return '<div class="grid2">'+checkCardHtml()+'<div class="stack">'+upcomingHtml()+'</div></div>';
@@ -5335,7 +5344,7 @@ if(window.matchMedia){try{matchMedia('(prefers-color-scheme: dark)').addEventLis
   document.addEventListener('touchend',end);document.addEventListener('touchcancel',end);
 })();
 var rzT=null;
-window.addEventListener('resize',function(){clearTimeout(rzT);rzT=setTimeout(function(){if(me&&(view==='today'||view==='report')&&!dp&&!modal){renderView();renderDet();}else if(me&&view==='home'){ringTight=false;fitRing();}},250);});
+window.addEventListener('resize',function(){clearTimeout(rzT);rzT=setTimeout(function(){if(me&&(view==='today'||view==='report')&&!dp&&!modal){renderView();renderDet();}else if(me&&view==='home'){ringTight=false;ringTight2=false;fitRing();}},250);});
 
 setInterval(function(){var c=$('clk');if(c&&me)c.textContent=bkk(now()).hms;tickModal();},1000);
 setInterval(function(){
