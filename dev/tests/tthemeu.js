@@ -5,6 +5,8 @@ const ok=(c,m)=>{console.log((c?'ok   ':'FAIL ')+m);if(!c)errs.push('FAIL: '+m);
 const ctx=await b.newContext({viewport:{width:1100,height:900}});const p=await ctx.newPage();
 p.on('pageerror',e=>errs.push(e.message));
 await p.goto('file://'+S+'preview_detail.html');await p.waitForTimeout(300);
+// พนักงานเลือกธีมได้เฉพาะเมื่อผู้ดูแลอนุญาต (settings.allow_theme) — เทสต์นี้ทดสอบการเลือกธีม จึงเปิดไว้ก่อน
+await p.evaluate(()=>{window.__mockdb.settings[0].allow_theme=true;});
 const th=()=>p.evaluate(()=>(document.documentElement.getAttribute('data-theme')||'')+(document.documentElement.hasAttribute('data-cust')?'+cust':''));
 const bg=()=>p.evaluate(()=>getComputedStyle(document.body).backgroundColor);
 const login=async(u,pw)=>{await p.fill('#lu',u);await p.fill('#lp',pw);await p.click('#lbtn');await p.waitForTimeout(800);};
