@@ -7,6 +7,8 @@ const ctx=await b.newContext({viewport:{width:1100,height:900}});const p=await c
 p.on('pageerror',e=>errs.push(e.message));
 await p.clock.install({time:new Date('2026-12-01T10:00:00+07:00')}); // อังคาร
 await p.goto('file://'+S+'preview_detail.html');await p.waitForTimeout(300);
+// พนักงานเลือกธีมได้เฉพาะเมื่อผู้ดูแลอนุญาต (settings.allow_theme) — เทสต์นี้ทดสอบการเลือกธีม จึงเปิดไว้ก่อน
+await p.evaluate(()=>{window.__mockdb.settings[0].allow_theme=true;});
 const login=async(u,pw)=>{await p.fill('#lu',u);await p.fill('#lp',pw);await p.click('#lbtn');await p.waitForTimeout(800);};
 const logout=async()=>{await p.click('[data-act=theme]');await p.click('[data-act=logout-ask]');await p.click('.thout [data-act=logout]');await p.waitForTimeout(400);};
 const vis=sel=>p.$eval(sel,e=>!!e.getClientRects().length).catch(()=>false);
