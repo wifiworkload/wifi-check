@@ -68,7 +68,14 @@ function prefSave(k,v){
   }
   if(k==='lang')devSet('wc-lang',v);else if(k==='theme')devSet(THEME_KEY,v);else if(k==='glass')devSet(GLASS_KEY,String(v));else if(k==='custom')devSet(CUSTOM_KEY,JSON.stringify(v));
 }
+/* ผู้ดูแลไม่อนุญาตให้เลือกธีม (settings.allow_theme ปิด): พนักงานใช้ได้แค่กลางวัน (light) / กลางคืน (dark)
+   ธีมที่เคยเลือกไว้ถูกแปลงเป็นกลางวันหรือกลางคืนตามความมืด · ค่าที่เก็บไว้ไม่ถูกลบ เปิดสิทธิ์คืนแล้วกลับมาเหมือนเดิม */
+var themeLock=false;
+function themeLockOf(e){return !!e&&e.role!=='admin'&&!ST().allowTheme;}
+function themeEff(t){if(!themeLock||!t||t==='light'||t==='dark')return t;return (t==='black'||(t==='custom'&&customCfg().base==='dark'))?'dark':'light';}
+function themeLockSync(){if(!me||!UP)return;var l=themeLockOf(me);if(l!==themeLock){themeLock=l;applyTheme(UP.theme||devGet(THEME_KEY)||'');}}
 function applyTheme(t){
+  t=themeEff(t);
   var R=document.documentElement;
   if(t)R.setAttribute('data-theme',t);else R.removeAttribute('data-theme');
   if(t==='custom')applyCustom(customCfg());else clearCustom();
@@ -80,11 +87,11 @@ function validPrefs(p){return p&&typeof p==='object'&&!Array.isArray(p)?p:{};}
 function userThemeOn(e){
   var p=validPrefs(e&&e.prefs);if(!p.theme){var c=null;try{c=JSON.parse(devGet('wc-u-'+e.id)||'null');}catch(x){}if(c&&c.theme)p=c;}
   UP={theme:p.theme||null,glass:p.glass!=null?p.glass:null,custom:p.custom||null,lang:p.lang==='en'||p.lang==='th'?p.lang:null,badge:p.badge===false?false:null};
-  devSet('wc-last-uid',e.id);devSet('wc-u-'+e.id,JSON.stringify(UP));gearPend=null;
+  devSet('wc-last-uid',e.id);devSet('wc-u-'+e.id,JSON.stringify(UP));gearPend=null;themeLock=themeLockOf(e);
   applyTheme(UP.theme||devGet(THEME_KEY)||'');
   if(UP.lang&&UP.lang!==LANG)setLang(UP.lang,true); // ภาษาของคนนี้ (ยังไม่เคยเลือก = ใช้ภาษาที่เปิดอยู่)
 }
-function userThemeOff(){var dl=devGet('wc-lang')==='en'?'en':'th';if(dl!==LANG)setLang(dl,true);if(!UP&&!devGet('wc-last-uid'))return;UP=null;gearPend=null;devDel('wc-last-uid');applyTheme(devGet(THEME_KEY)||'');}
+function userThemeOff(){themeLock=false;var dl=devGet('wc-lang')==='en'?'en':'th';if(dl!==LANG)setLang(dl,true);if(!UP&&!devGet('wc-last-uid'))return;UP=null;gearPend=null;devDel('wc-last-uid');applyTheme(devGet(THEME_KEY)||'');}
 // เปิดหน้าใหม่ขณะยังล็อกอินอยู่: ใช้ธีมของคนล่าสุดทันที (ยืนยันอีกครั้งหลังโหลดข้อมูล)
 (function(){var u=devGet('wc-last-uid'),c=null;if(u)try{c=JSON.parse(devGet('wc-u-'+u)||'null');}catch(x){}if(c&&c.theme){UP=c;applyTheme(c.theme);UP=null;}else applyTheme(devGet(THEME_KEY)||'');})();
 function effDark(){var t=document.documentElement.getAttribute('data-theme');if(t)return t==='dark'||t==='black'||(t==='custom'&&customCfg().base==='dark');return window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches;}
@@ -125,14 +132,15 @@ function themePanel(){
   var t=curTheme(),p=gearPend,v=p&&p.k==='glass'?p.v:glassLevel(),cc=p&&p.k==='color'?p.v:customCfg(),sel=p&&p.k==='theme'?p.v:t;
   var sw=function(o){return o==='custom'?' style="background:linear-gradient(135deg,'+cc.c+' 0 50%,'+(cc.base==='dark'?'#0a0c0b':cc.base==='glass'?'#cfe9ff':'#ffffff')+' 50% 100%)"':'';};
   return '<div class="pop thpop" role="dialog" aria-label="ตั้งค่า">'+langRow()+(p&&p.k==='lang'?gearAskHtml():'')+
-    '<p class="small muted">ธีมหน้าจอ</p>'+dayRow(t,sel)+'<div class="thopts">'+
+    '<p class="small muted">ธีมหน้าจอ</p>'+dayRow(t,sel)+(themeLock?(p&&p.k==='theme'?gearAskHtml():'')+'<p class="small muted thlock">ผู้ดูแลกำหนดให้เลือกได้แค่โหมดกลางวัน / กลางคืน</p>':'<div class="thopts">'+
     THEMES.filter(function(o){return o[0]!=='light'&&o[0]!=='dark';}).map(function(o){return '<button class="thopt'+(t===o[0]?' on':'')+(sel===o[0]&&sel!==t?' pend':'')+'" data-act="theme-set" data-t="'+o[0]+'" aria-pressed="'+(t===o[0])+'"><span class="thsw thsw-'+o[0]+'"'+sw(o[0])+'>'+(o[0]==='light'?ico(ICONS.sun):o[0]==='dark'?ico(ICONS.moon):'')+'</span>'+o[1]+'</button>';}).join('')+'</div>'+
     (p&&p.k==='theme'?gearAskHtml():'')+
-    (t==='glass'||(t==='custom'&&cc.base==='glass')?'<label for="glassRange" class="small">ความใส ↔ ขุ่น <b class="tnum" id="glassVal">'+v+'%</b></label><input id="glassRange" type="range" min="0" max="100" step="1" value="'+v+'"><div class="row between small muted"><span>ใส</span><span>ขุ่น</span></div>'+(p&&p.k==='glass'?gearAskHtml():''):'')+
+    (t==='glass'||(t==='custom'&&cc.base==='glass')?'<label for="glassRange" class="small">ความใส ↔ ขุ่น <b class="tnum" id="glassVal">'+v+'%</b></label><input id="glassRange" type="range" min="0" max="100" step="1" value="'+v+'"><div class="row between small muted"><span>ใส</span><span>ขุ่น</span></div>'+(p&&p.k==='glass'?gearAskHtml():''):''))+
+    (themeLock?'':
     (t==='custom'?'<div class="cust"><label for="custColor" class="small">สีหลัก</label><input id="custColor" type="color" value="'+cc.c+'">'+
        '<div class="seg" role="group" aria-label="พื้นหลัง">'+CBASE.map(function(x){return '<button type="button" data-act="cust-base" data-b="'+x[0]+'" aria-pressed="'+(cc.base===x[0])+'">'+x[1]+'</button>';}).join('')+'</div></div>'+
        '<div class="custsw" role="group" aria-label="สีแนะนำ">'+['#7AC143','#2F80ED','#9B51E0','#E2557B','#F2994A','#14A3A3','#6B7280'].map(function(x){return '<button type="button" class="csw'+(x.toLowerCase()===cc.c.toLowerCase()?' on':'')+'" data-act="cust-pick" data-c="'+x+'" style="background:'+x+'" aria-label="สี '+x+'"></button>';}).join('')+'</div>'+
-       (p&&p.k==='color'?gearAskHtml():''):'')+
+       (p&&p.k==='color'?gearAskHtml():''):''))+
     (me?'<div class="thout">'+(me.mustChange?'':'<button class="btn sec grow" data-act="pw-self">'+ico('<circle cx="8" cy="15" r="4"/><path d="M10.8 12.2 20 3M17 6l3 3M14.5 8.5l2.5 2.5"/>')+'<span>เปลี่ยนรหัสผ่าน</span></button>')+
       (logoutAsk?'<p class="small" role="alert"><b>ออกจากระบบใช่ไหม?</b></p><div class="row" style="gap:8px"><button class="btn danger grow" data-act="logout">ใช่ ออกจากระบบ</button><button class="btn sec" data-act="logout-no">ยกเลิก</button></div>'
                :'<button class="btn sec grow" data-act="logout-ask">'+ico(ICONS.out)+'<span>ออกจากระบบ</span></button>')+'</div>':'')+'</div>';
@@ -149,7 +157,7 @@ document.addEventListener('change',function(e){var t=e.target;if(t&&(t.id==='cus
 document.addEventListener('click',function(e){
   var b=e.target.closest&&e.target.closest('[data-act]');if(!b)return;
   var a=b.getAttribute('data-act');
-  if(a==='theme-set'){e.stopPropagation();var tt=b.getAttribute('data-t');if(tt===curTheme()&&!gearPend)return;if(tt===curTheme()){gearRevert();renderChrome();return;}gearAsk('theme',tt);return;}
+  if(a==='theme-set'){e.stopPropagation();var tt=b.getAttribute('data-t');if(themeLock&&tt!=='light'&&tt!=='dark')return;if(tt===curTheme()&&!gearPend)return;if(tt===curTheme()){gearRevert();renderChrome();return;}gearAsk('theme',tt);return;}
   if(a==='gear-yes'){e.stopPropagation();gearConfirm();return;}
   if(a==='gear-no'){e.stopPropagation();gearRevert();renderChrome();return;}
   if(a==='cust-base'||a==='cust-pick'){e.stopPropagation();var cur=gearPend&&gearPend.k==='color'?gearPend.v:customCfg(),nv=a==='cust-base'?{c:cur.c,base:b.getAttribute('data-b')}:{c:b.getAttribute('data-c'),base:cur.base};applyCustom(nv);gearAsk('color',nv);return;}

@@ -21,8 +21,11 @@ function geoReverse(lat,lng){
     .then(function(j){clearTimeout(tm);if(!j)return null;return geoPlaceOf(j.address)||((j.display_name||'').split(',').slice(0,3).join(',').trim()||null);})
     .catch(function(){clearTimeout(tm);return null;});
 }
+/* ผู้ดูแลปิด "ต้องอนุญาตตำแหน่งก่อนลงเวลา" (settings.geo_required): ไม่ขอตำแหน่ง ไม่บล็อก ไม่บันทึก */
+function geoReq(){return ST().geoRequired!==false;}
 function geoStart(){
   var g={status:'wait',lat:null,lng:null,acc:null,place:null,placeWait:false};geo=g;
+  if(!geoReq()){g.status='off';g.p=Promise.resolve(g);return g;}
   g.p=new Promise(function(res){
     var M=window.__geoMock,nav=M&&M.geo?M.geo:(navigator.geolocation||null);
     if(!nav){g.status='unsupported';geoPaint();res(g);return;}
@@ -41,11 +44,12 @@ function geoCoords(L){return L.lat.toFixed(5)+', '+L.lng.toFixed(5);}
 function geoMap(L){return 'https://www.google.com/maps?q='+L.lat.toFixed(6)+','+L.lng.toFixed(6);}
 function geoBad(st){return st==='denied'?'ไม่ได้อนุญาตตำแหน่ง':'อ่านค่าตำแหน่งไม่ได้';}
 /* ต้องอนุญาตตำแหน่งก่อนจึงลงเวลาได้ · ระหว่างรอคำตอบจากเครื่องก็ยังกดยืนยันไม่ได้ */
-function geoBlocked(){return !geo||geo.status==='wait'||geo.status==='denied';}
+function geoBlocked(){if(!geoReq())return false;return !geo||geo.status==='wait'||geo.status==='denied';}
 /* ข้อความในหน้าต่างยืนยัน */
 function geoModalHtml(){
   var g=geo;
   if(!geoAdm()&&!(g&&g.status==='denied'))return ''; /* พนักงาน: ไม่ใส่ตำแหน่งลงหน้าเว็บเลย (แม้ซ่อนอยู่) */
+  if(g&&g.status==='off')return '<span class="muted">ไม่ขอตำแหน่ง (ผู้ดูแลปิดไว้)</span>';
   if(!g||g.status==='wait')return '<span class="muted">กำลังหาตำแหน่ง…</span>';
   if(g.status==='ok')return (g.place?'<span class="locp">'+esc(g.place)+'</span>':'<span class="tnum">'+geoCoords(g)+'</span>'+(g.placeWait?' <span class="muted small">กำลังหาชื่อสถานที่…</span>':''))+' <span class="muted small tnum">±'+g.acc+' ม.</span>';
   if(g.status==='denied')return '<span class="chip off">ไม่ได้อนุญาตตำแหน่ง</span><br><span class="small"><b>ต้องอนุญาตให้เข้าถึงตำแหน่งก่อน จึงจะลงเวลาได้</b></span><br><span class="muted small">เปิดที่การตั้งค่าเบราว์เซอร์ (แตะรูปแม่กุญแจข้างที่อยู่เว็บ → ตำแหน่ง → อนุญาต) แล้วกด "ลองใหม่"</span><br><button type="button" class="btn sec sm" data-act="geo-retry" style="margin-top:6px">ลองใหม่</button>';
@@ -61,7 +65,7 @@ function geoPaint(){
 document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('[data-act="geo-retry"]');if(b&&modal){e.stopPropagation();geoStart();geoPaint();}},true);
 /* บันทึกหลังเข้า/ออกงานสำเร็จ (ไม่ทำให้การลงเวลาช้า) */
 async function geoSave(kind,attId){
-  var g=geo;if(!g||!attId)return;
+  var g=geo;if(!g||!attId||g.status==='off')return;
   await Promise.race([g.p,new Promise(function(r){setTimeout(r,15000);})]);
   var st=g.status==='wait'?'timeout':g.status;
   try{
