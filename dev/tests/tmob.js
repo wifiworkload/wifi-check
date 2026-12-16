@@ -1,5 +1,7 @@
 const {chromium}=require('playwright');const S=require('path').join(__dirname,'..')+'/';
 (async()=>{const b=await chromium.launch();const errs=[];const p=await b.newPage({viewport:{width:390,height:844}});
+// ล็อกนาฬิกาเป็นวันศุกร์ 18 ธ.ค. 2569 10:00 (ทีม B ทำงาน) — เดิมล้มวันที่ทีม B หยุด
+await p.clock.install({time:new Date('2026-12-18T10:00:00+07:00')});
 p.on('pageerror',e=>errs.push(e.message));
 await p.goto('file://'+S+'preview_detail.html');await p.waitForTimeout(500);
 await p.fill('#lu','admin');await p.fill('#lp','Admin@2026');await p.click('#lbtn');await p.waitForTimeout(700);
