@@ -1177,7 +1177,9 @@
 " นาที,": " min,",
 " นาที)": " min)",
 "เลือกเวลาส่งสรุป": "Choose a time to send the summary",
-"วันที่ไม่ถูกต้อง": "Invalid date"
+"วันที่ไม่ถูกต้อง": "Invalid date",
+"กะที่ล็อกต้องมีคนอยู่": "A locked shift must have someone on it",
+"กะที่ล็อกไม่ถูกต้อง": "Invalid locked shift"
 },
 "<button class=\"uname ubtn\" data-act=\"profile\" title=\"โปรไฟล์\">": "<button class=\"uname ubtn\" data-act=\"profile\" title=\"Profile\">",
 "<button class=\"iconbtn\" data-act=\"profile\" aria-label=\"โปรไฟล์\" title=\"โปรไฟล์\"": "<button class=\"iconbtn\" data-act=\"profile\" aria-label=\"Profile\" title=\"Profile\"",
@@ -1644,5 +1646,15 @@
 "ส่งสรุปเมื่อวานให้ผู้ดูแลทุกเช้า · เปิด/ปิด · ตั้งเวลา": "Send yesterday's summary to admins every morning · on/off · time",
 "เมื่อวาน · ": "Yesterday · ",
 "เลือกเวลาส่งสรุป": "Choose a time to send the summary",
-"\">สาย <b class=\"tnum\">": "\">Late <b class=\"tnum\">"
+"\">สาย <b class=\"tnum\">": "\">Late <b class=\"tnum\">",
+" · ล็อก ": " · locked: ",
+" · ล็อกกะ ไม่สลับกลางวัน–กลางคืน": " · shifts locked, no day/night swap",
+"<h2>การหมุนกะทีม A</h2><p class=\"muted small\">ทุกคนเวียนครบ 4 กะ เปลี่ยนทุกวันจันทร์: 10.00 → 18.00 → 23.30 → 08.30 → กลับมา 10.00 (ครบรอบ 4 สัปดาห์) · กะ 08.30 เปลี่ยนเป็น 19.00–04.00 รายวันได้ที่หน้าตารางกะ · ล็อกคนไว้กะเดิมได้ (เช่นคนใหม่อยู่กะกลางวันก่อน) คนที่เหลือหมุนต่อ</p>": "<h2>Team A rotation</h2><p class=\"muted small\">Everyone rotates through all 4 shifts, changing every Monday: 10.00 → 18.00 → 23.30 → 08.30 → back to 10.00 (a 4-week cycle) · the 08.30 shift can be switched to 19.00–04.00 day by day on the schedule page · you can lock someone on one shift (e.g. a new person stays on a day shift first) while the others keep rotating</p>",
+"<p class=\"muted small\">ก่อนวันเริ่มรอบยังเป็นแบบเดิม (ศ.–จ. ทุกสัปดาห์) ไม่กระทบประวัติ · จะกลับมาสลับกะให้ตั้งรอบใหม่แล้วเอาติ๊กออก</p>": "<p class=\"muted small\">Before the start day it stays as before (Fri–Mon every week). History is not affected · to swap shifts again, set a new cycle and untick the lock</p>",
+"<p class=\"muted small\">ล็อก = คนที่เลือกอยู่กะนั้นทุกสัปดาห์ คนที่เหลือหมุนเฉพาะกะที่ไม่ล็อกตามลำดับเดิม · จะเลิกล็อกให้ตั้งการหมุนกะใหม่ (เลือกสัปดาห์ที่จะเริ่มหมุนร่วม) แล้วเอาติ๊กออก</p>": "<p class=\"muted small\">Locked = the chosen person stays on that shift every week; everyone else rotates through the unlocked shifts in the usual order · to unlock, set the rotation again (pick the week they join the rotation) and untick the lock</p>",
+"> ล็อกกะ ไม่สลับกลางวัน–กลางคืน (คนกะ 07.00–19.00 อยู่กลางวันตลอด เช่นคนใหม่)</label>": "> Lock shifts, no day/night swap (the 07.00–19.00 person stays on days, e.g. a new person)</label>",
+"> ล็อกไว้กะนี้ (ไม่หมุน)</label></div>": "> Lock on this shift (no rotation)</label></div>",
+"กะที่ล็อกต้องมีคนอยู่": "A locked shift must have someone on it",
+"ล็อกกะ · ": "Locked shift · ",
+"ล็อกไว้กะนี้ ไม่หมุน": "Locked on this shift, not rotating"
 }

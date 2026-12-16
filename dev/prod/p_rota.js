@@ -1,5 +1,7 @@
 /* ---------- ทีม A: หมุน 4 กะรายสัปดาห์ · ทีม B: รอบ 2 สัปดาห์ · กะฉุกเฉิน 19.00–04.00 ---------- */
-var ROT=['A2','A3','A4','A1'],rotaEdit=false,rotaWeek=null,rotaBEdit=false,rotaBStart=null;
+var ROT=['A2','A3','A4','A1'],rotaEdit=false,rotaWeek=null,rotaBEdit=false,rotaBStart=null,rotaFix=null,rotaBFix=null;
+/* ตำแหน่งหลังหมุนไป k สัปดาห์ ข้ามกะที่ล็อก (กะที่ล็อก = คนเดิมอยู่ตลอด) · dir 1 = คน→กะ, -1 = กะ→คน (ตรงกับ rota_step ในฐานข้อมูล) */
+function rotIdx(n,fixed,i,k,dir){var sh=ROT.slice(0,n),fx=fixed||[];if(fx.indexOf(sh[i])>=0)return i;var R=[];for(var x=0;x<n;x++)if(fx.indexOf(sh[x])<0)R.push(x);var m=R.length;if(!m)return i;var p=R.indexOf(i);return R[((p+dir*k)%m+m)%m];}
 function rotaAt(S,d){
   var m=mondayOf(d),best=null;
   (S&&S.rota||[]).forEach(function(r){if(r.week<=m&&(!best||r.week>best.week))best=r;});
@@ -23,13 +25,14 @@ function teamDayText(id){
   if(id==='B'&&rotaBAt(state,bkk(now()).date))return 'ศ.–จ. สลับ ศ.–อา. (รอบ 2 สัปดาห์)';
   return TEAMS[id]?TEAMS[id].dayText:'';
 }
-function isRotating(e){var t=bkk(now()).date,r=rotaAt(state,t),b=rotaBAt(state,t);return !!(e&&((r&&r.ids.indexOf(e.id)>=0)||(b&&(b.day===e.id||b.night===e.id))));}
+function isFixed(e,d){if(!e)return false;d=d||bkk(now()).date;var r=rotaAt(state,d),b=rotaBAt(state,d),i=r?r.ids.slice(0,r.cyc).indexOf(e.id):-1;return !!((i>=0&&(r.fixed||[]).indexOf(ROT[i])>=0)||(b&&b.fixed&&(b.day===e.id||b.night===e.id)));}
+function isRotating(e){var t=bkk(now()).date,r=rotaAt(state,t),b=rotaBAt(state,t);return !!(e&&!isFixed(e,t)&&((r&&r.ids.slice(0,r.cyc).indexOf(e.id)>=0)||(b&&(b.day===e.id||b.night===e.id))));}
 /* กะที่คนนี้ทำในวันที่ d */
 function shiftOnS(S,e,d){
   if(!e)return null;
   if(e.team==='B'||e.shift==='B1'||e.shift==='B2'){
     var b=rotaBAt(S,d);if(!b)return e.shift;
-    var c=Math.floor(rotaBOff(b,d)/14)%2;
+    var c=b.fixed?0:Math.floor(rotaBOff(b,d)/14)%2;
     if(e.id===b.day)return c===0?'B1':'B2';
     if(e.id===b.night)return c===0?'B2':'B1';
     return (e.shift==='B1'||e.shift==='B2')?null:e.shift;
@@ -37,7 +40,7 @@ function shiftOnS(S,e,d){
   var r=rotaAt(S,d);if(!r)return e.shift;
   var n=r.cyc,sh=ROT.slice(0,n),ids=r.ids.slice(0,n),i=ids.indexOf(e.id);
   if(i<0)return sh.indexOf(e.shift)>=0?null:e.shift;
-  return sh[((i+rotaK(r,d))%n+n)%n];
+  return sh[rotIdx(n,r.fixed,i,rotaK(r,d),1)];
 }
 /* ผู้ประจำกะ */
 function regularOfS(S,d,s){
@@ -45,13 +48,13 @@ function regularOfS(S,d,s){
   var find=function(id){return S.employees.find(function(e){return e.id===id&&e.active&&e.role==='staff';})||null;};
   if(s.id==='B1'||s.id==='B2'){
     var b=rotaBAt(S,d);
-    if(b){var c=Math.floor(rotaBOff(b,d)/14)%2;return find((s.id==='B1')===(c===0)?b.day:b.night);}
+    if(b){var c=b.fixed?0:Math.floor(rotaBOff(b,d)/14)%2;return find((s.id==='B1')===(c===0)?b.day:b.night);}
     return S.employees.find(function(e){return e.active&&e.role==='staff'&&e.shift===s.id;})||null;
   }
   var r=rotaAt(S,d);
   if(r){
     var n=r.cyc,ids=r.ids.slice(0,n),j=ROT.slice(0,n).indexOf(s.id);
-    if(j>=0)return find(ids[((j-rotaK(r,d))%n+n)%n]);
+    if(j>=0)return find(ids[rotIdx(n,r.fixed,j,rotaK(r,d),-1)]);
     return S.employees.find(function(e){return e.active&&e.role==='staff'&&e.shift===s.id&&ids.indexOf(e.id)<0;})||null;
   }
   return S.employees.find(function(e){return e.active&&e.role==='staff'&&e.shift===s.id;})||null;
@@ -60,7 +63,7 @@ function shiftOn(e,d){return shiftOnS(state,e,d);}
 function shiftTxt(e,d){
   var sid=shiftOn(e,d||bkk(now()).date);
   if(!sid)return isRotating(e)?'หมุนกะ · สัปดาห์นี้ไม่มีกะ':'';
-  return (isRotating(e)?'หมุนกะ · ตอนนี้ ':'กะ ')+shiftLabel(shiftById(sid));
+  return (isFixed(e,d)?'ล็อกกะ · ':isRotating(e)?'หมุนกะ · ตอนนี้ ':'กะ ')+shiftLabel(shiftById(sid));
 }
 function wkRange(m){return esc(thDate(m,{day:'numeric',month:'short'}))+' – '+esc(thDate(addDays(m,4),{day:'numeric',month:'short'}));}
 function rotaCard(){
@@ -68,30 +71,37 @@ function rotaCard(){
   var teamA=state.employees.filter(function(e){return e.active&&e.role==='staff'&&e.team==='A';});
   if(rotaWeek===null)rotaWeek=fut?fut.week:(a?addDays(mon,7):mon);
   var cur=ROT.map(function(sid){var sl=slot(rotaWeek,shiftById(sid));return sl&&sl.regular?sl.regular.id:'';});
-  var head='<h2>การหมุนกะทีม A</h2><p class="muted small">ทุกคนเวียนครบ 4 กะ เปลี่ยนทุกวันจันทร์: 10.00 → 18.00 → 23.30 → 08.30 → กลับมา 10.00 (ครบรอบ 4 สัปดาห์) · กะ 08.30 เปลี่ยนเป็น 19.00–04.00 รายวันได้ที่หน้าตารางกะ</p>';
+  var head='<h2>การหมุนกะทีม A</h2><p class="muted small">ทุกคนเวียนครบ 4 กะ เปลี่ยนทุกวันจันทร์: 10.00 → 18.00 → 23.30 → 08.30 → กลับมา 10.00 (ครบรอบ 4 สัปดาห์) · กะ 08.30 เปลี่ยนเป็น 19.00–04.00 รายวันได้ที่หน้าตารางกะ · ล็อกคนไว้กะเดิมได้ (เช่นคนใหม่อยู่กะกลางวันก่อน) คนที่เหลือหมุนต่อ</p>';
+  var lockIc='<span class="rlock" title="'+esc('ล็อกไว้กะนี้ ไม่หมุน')+'" aria-label="'+esc('ล็อกไว้กะนี้ ไม่หมุน')+'">🔒</span>';
   var weeks=[];for(var i=0;i<8;i++)weeks.push(addDays(mon,7*i));
-  var rows=weeks.map(function(m,i){return '<tr'+(i===0?' class="today"':'')+'><td class="tnum">'+wkRange(m)+(i===0?' <span class="chip">สัปดาห์นี้</span>':'')+'</td>'+ROT.map(function(sid){var sl=slot(m,shiftById(sid));var p=sl&&sl.regular;return '<td>'+(p?esc(p.name):'<span class="muted">ว่าง</span>')+'</td>';}).join('')+'</tr>';}).join('');
+  var rows=weeks.map(function(m,i){return '<tr'+(i===0?' class="today"':'')+'><td class="tnum">'+wkRange(m)+(i===0?' <span class="chip">สัปดาห์นี้</span>':'')+'</td>'+ROT.map(function(sid){var sl=slot(m,shiftById(sid));var p=sl&&sl.regular,per=rotaAt(state,m),lk=per&&(per.fixed||[]).indexOf(sid)>=0;return '<td>'+(p?esc(p.name)+(lk?' '+lockIc:''):'<span class="muted">ว่าง</span>')+'</td>';}).join('')+'</tr>';}).join('');
   var table='<div class="scroll"><table><thead><tr><th>สัปดาห์</th>'+ROT.map(function(sid){return '<th>'+shiftLabel(shiftById(sid))+'</th>';}).join('')+'</tr></thead><tbody>'+rows+'</tbody></table></div>';
-  var status=a||fut?'<p>'+(a?'เปิดการหมุนกะอยู่':'ยังไม่เริ่ม')+(fut?' · รอบใหม่เริ่ม <b>'+esc(thDate(fut.week,{weekday:'long',day:'numeric',month:'long',year:'numeric'}))+'</b>':'')+'</p>':'<p class="alert-y">ยังไม่ได้เปิดการหมุนกะ ตอนนี้ทุกคนอยู่กะเดิมทุกสัปดาห์</p>';
+  var fxNow=(fut||a)&&(fut||a).fixed&&(fut||a).fixed.length?(fut||a).fixed:[];
+  var status=a||fut?'<p>'+(a?'เปิดการหมุนกะอยู่':'ยังไม่เริ่ม')+(fxNow.length?' · ล็อก '+fxNow.map(function(sid){return 'กะ '+shiftLabel(shiftById(sid));}).join(', '):'')+(fut?' · รอบใหม่เริ่ม <b>'+esc(thDate(fut.week,{weekday:'long',day:'numeric',month:'long',year:'numeric'}))+'</b>':'')+'</p>':'<p class="alert-y">ยังไม่ได้เปิดการหมุนกะ ตอนนี้ทุกคนอยู่กะเดิมทุกสัปดาห์</p>';
   if(!rotaEdit)return '<section class="card stack">'+head+status+'<h3>8 สัปดาห์ข้างหน้า</h3>'+table+'<div class="row"><button class="btn'+(a||fut?' sec':'')+'" data-act="rota-edit">'+(a||fut?'แก้ไขการหมุนกะ':'ตั้งการหมุนกะ')+'</button>'+(a||fut?'<button class="btn sec" data-act="rota-off">ปิดการหมุนกะ</button>':'')+'</div><div class="err" id="rotaErr" role="alert"></div></section>';
+  if(rotaFix===null)rotaFix=(fut||a)&&(fut||a).fixed?(fut||a).fixed.slice():[];
   var opt=function(sel){return '<option value="">— ว่าง —</option>'+teamA.map(function(e){return '<option value="'+e.id+'"'+(e.id===sel?' selected':'')+'>'+esc(e.name)+'</option>';}).join('');};
   return '<section class="card stack" id="rotaEd">'+head+
     '<div class="fields"><div><label for="rotaStart">เริ่มใช้ตั้งแต่สัปดาห์</label><select id="rotaStart">'+weeks.map(function(m,i){return '<option value="'+m+'"'+(m===rotaWeek?' selected':'')+'>'+wkRange(m)+(i===0?' (สัปดาห์นี้)':'')+'</option>';}).join('')+'</select></div></div>'+
     '<p>เลือกว่าในสัปดาห์เริ่มต้นใครอยู่กะไหน สัปดาห์ต่อไประบบหมุนให้อัตโนมัติ · สัปดาห์ก่อนหน้ายังเป็นแบบเดิม ไม่กระทบประวัติ</p>'+
-    '<div class="fields">'+ROT.map(function(sid,i){return '<div><label for="rota'+i+'">กะ '+shiftLabel(shiftById(sid))+'</label><select id="rota'+i+'">'+opt(cur[i])+'</select></div>';}).join('')+'</div>'+
+    '<div class="fields">'+ROT.map(function(sid,i){return '<div><label for="rota'+i+'">กะ '+shiftLabel(shiftById(sid))+'</label><select id="rota'+i+'">'+opt(cur[i])+'</select>'+
+      '<label class="rfix"><input type="checkbox" id="rotaFix'+i+'" data-sid="'+sid+'"'+(rotaFix.indexOf(sid)>=0?' checked':'')+'> ล็อกไว้กะนี้ (ไม่หมุน)</label></div>';}).join('')+'</div>'+
+    '<p class="muted small">ล็อก = คนที่เลือกอยู่กะนั้นทุกสัปดาห์ คนที่เหลือหมุนเฉพาะกะที่ไม่ล็อกตามลำดับเดิม · จะเลิกล็อกให้ตั้งการหมุนกะใหม่ (เลือกสัปดาห์ที่จะเริ่มหมุนร่วม) แล้วเอาติ๊กออก</p>'+
     '<p class="muted small">ตารางที่เคยตั้งหยุด/ทำแทนไว้ยังอยู่เหมือนเดิม</p>'+
     '<div class="err" id="rotaErr" role="alert"></div><div class="row"><button class="btn" data-act="rota-save">บันทึกการหมุนกะ</button><button class="btn sec" data-act="rota-cancel">ยกเลิก</button></div></section>';
 }
 async function saveRota(off){
   if(busy)return;var er=$('rotaErr');
   var ids=off?[null,null,null,null]:[0,1,2,3].map(function(i){return $('rota'+i).value||null;});
+  var fixed=off?[]:ROT.filter(function(sid,i){var c=$('rotaFix'+i);return c&&c.checked;});
+  if(!off&&fixed.some(function(sid){return !ids[ROT.indexOf(sid)];})){er.textContent='กะที่ล็อกต้องมีคนอยู่';return;}
   var picked=ids.filter(Boolean);
   if(!off&&picked.length!==new Set(picked).size){er.textContent='เลือกคนซ้ำกันไม่ได้';return;}
   if(!off&&!picked.length){er.textContent='เลือกอย่างน้อย 1 คน';return;}
   busy=true;er.textContent='';
   try{
-    await rpc('set_rotation',{p_week:off?null:rotaWeek,p_a2:ids[0],p_a3:ids[1],p_a4:ids[2],p_a1:ids[3]});
-    rotaEdit=false;rotaWeek=null;await loadAll();busy=false;renderAll();
+    await rpc('set_rotation',{p_week:off?null:rotaWeek,p_a2:ids[0],p_a3:ids[1],p_a4:ids[2],p_a1:ids[3],p_fixed:fixed});
+    rotaEdit=false;rotaWeek=null;rotaFix=null;await loadAll();busy=false;renderAll();
     toast(off?'ปิดการหมุนกะแล้ว':'บันทึกการหมุนกะแล้ว',off?'ทุกคนจะอยู่กะเดิมทุกสัปดาห์':'ตารางกะหมุนให้อัตโนมัติทุกวันจันทร์');
   }catch(e){busy=false;er=$('rotaErr');if(er)er.textContent=errMsg(e);}
 }
@@ -111,15 +121,18 @@ function rotaBCard(){
     blocks.push('<tr><td class="tnum">'+esc(thDate(days[0],{day:'numeric',month:'short'}))+' – '+esc(thDate(days[days.length-1],{weekday:'short',day:'numeric',month:'short'}))+' <span class="chip mute">'+days.length+' วัน</span></td><td>'+(s1&&s1.regular?esc(s1.regular.name):'<span class="muted">ว่าง</span>')+'</td><td>'+(s2&&s2.regular?esc(s2.regular.name):'<span class="muted">ว่าง</span>')+'</td></tr>');
   }
   var table='<div class="scroll"><table><thead><tr><th>ช่วงทำงาน</th><th>07.00–19.00</th><th>19.00–07.00</th></tr></thead><tbody>'+blocks.join('')+'</tbody></table></div>';
-  var status=b||fut?'<p>'+(b?'ใช้รอบ 2 สัปดาห์อยู่':'ตอนนี้ยังทำ ศ.–จ. ทุกสัปดาห์')+(fut?' · รอบใหม่เริ่ม <b>'+esc(thDate(fut.start,{weekday:'long',day:'numeric',month:'long',year:'numeric'}))+'</b>':'')+'</p>':'<p class="alert-y">ยังไม่ได้ตั้งรอบ ตอนนี้ทีม B ทำ ศ.–จ. ทุกสัปดาห์ และอยู่กะเดิม</p>';
+  var bfx=(fut||b)&&(fut||b).fixed;
+  var status=b||fut?'<p>'+(b?'ใช้รอบ 2 สัปดาห์อยู่':'ตอนนี้ยังทำ ศ.–จ. ทุกสัปดาห์')+(bfx?' · ล็อกกะ ไม่สลับกลางวัน–กลางคืน':'')+(fut?' · รอบใหม่เริ่ม <b>'+esc(thDate(fut.start,{weekday:'long',day:'numeric',month:'long',year:'numeric'}))+'</b>':'')+'</p>':'<p class="alert-y">ยังไม่ได้ตั้งรอบ ตอนนี้ทีม B ทำ ศ.–จ. ทุกสัปดาห์ และอยู่กะเดิม</p>';
   if(!rotaBEdit)return '<section class="card stack">'+head+status+'<h3>ช่วงทำงานข้างหน้า</h3>'+table+'<div class="row"><button class="btn'+(b||fut?' sec':'')+'" data-act="rotab-edit">'+(b||fut?'แก้ไขรอบทีม B':'ตั้งรอบทีม B')+'</button></div><div class="err" id="rotaBErr" role="alert"></div></section>';
   var cd=b||fut,curDay=cd?cd.day:'',curNight=cd?cd.night:'';
+  if(rotaBFix===null)rotaBFix=!!(fut||b)&&!!(fut||b).fixed;
   if(!cd){var e1=teamB.find(function(e){return e.shift==='B1';}),e2=teamB.find(function(e){return e.shift==='B2';});curDay=e1?e1.id:'';curNight=e2?e2.id:'';}
   var opt=function(sel){return '<option value="">— ว่าง —</option>'+teamB.map(function(e){return '<option value="'+e.id+'"'+(e.id===sel?' selected':'')+'>'+esc(e.name)+'</option>';}).join('');};
   return '<section class="card stack" id="rotaBEd">'+head+
     '<div class="fields"><div><label for="rotaBStart">เริ่มรอบวันศุกร์ (ทำ 4 วันก่อน)</label><select id="rotaBStart">'+fr.map(function(f){return '<option value="'+f+'"'+(f===rotaBStart?' selected':'')+'>'+esc(thDate(f,{weekday:'short',day:'numeric',month:'short',year:'numeric'}))+'</option>';}).join('')+'</select></div>'+
     '<div><label for="rotaBDay">กะ 07.00–19.00 ใน 2 สัปดาห์แรก</label><select id="rotaBDay">'+opt(curDay)+'</select></div><div><label for="rotaBNight">กะ 19.00–07.00 ใน 2 สัปดาห์แรก</label><select id="rotaBNight">'+opt(curNight)+'</select></div></div>'+
-    '<p class="muted small">ก่อนวันเริ่มรอบยังเป็นแบบเดิม (ศ.–จ. ทุกสัปดาห์) ไม่กระทบประวัติ</p>'+
+    '<label class="rfix"><input type="checkbox" id="rotaBFix"'+(rotaBFix?' checked':'')+'> ล็อกกะ ไม่สลับกลางวัน–กลางคืน (คนกะ 07.00–19.00 อยู่กลางวันตลอด เช่นคนใหม่)</label>'+
+    '<p class="muted small">ก่อนวันเริ่มรอบยังเป็นแบบเดิม (ศ.–จ. ทุกสัปดาห์) ไม่กระทบประวัติ · จะกลับมาสลับกะให้ตั้งรอบใหม่แล้วเอาติ๊กออก</p>'+
     '<div class="err" id="rotaBErr" role="alert"></div><div class="row"><button class="btn" data-act="rotab-save">บันทึกรอบทีม B</button><button class="btn sec" data-act="rotab-cancel">ยกเลิก</button></div></section>';
 }
 async function saveRotaB(){
@@ -128,8 +141,8 @@ async function saveRotaB(){
   if(!dy&&!nt){er.textContent='เลือกอย่างน้อย 1 คน';return;}
   busy=true;er.textContent='';
   try{
-    await rpc('set_rotation_b',{p_start:rotaBStart,p_day:dy,p_night:nt});
-    var st0=rotaBStart;rotaBEdit=false;rotaBStart=null;await loadAll();busy=false;renderAll();
+    await rpc('set_rotation_b',{p_start:rotaBStart,p_day:dy,p_night:nt,p_fixed:!!($('rotaBFix')&&$('rotaBFix').checked)});
+    var st0=rotaBStart;rotaBEdit=false;rotaBStart=null;rotaBFix=null;await loadAll();busy=false;renderAll();
     toast('บันทึกรอบทีม B แล้ว','เริ่ม '+dayShort(st0));
   }catch(e){busy=false;er=$('rotaBErr');if(er)er.textContent=errMsg(e);}
 }
@@ -156,4 +169,7 @@ async function saveFlex(clear){
   }catch(e){busy=false;er=$('slotErr');if(er)er.textContent=errMsg(e);}
 }
 
-document.addEventListener('change',function(e){if(!e.target)return;if(e.target.id==='rotaStart'){rotaWeek=e.target.value;renderView();}else if(e.target.id==='rotaBStart'){rotaBStart=e.target.value;renderView();}});
+document.addEventListener('change',function(e){if(!e.target)return;
+  if(/^rotaFix\d$/.test(e.target.id)){var sid=e.target.dataset.sid;rotaFix=(rotaFix||[]).filter(function(x){return x!==sid;});if(e.target.checked)rotaFix.push(sid);return;}
+  if(e.target.id==='rotaBFix'){rotaBFix=e.target.checked;return;}
+  if(e.target.id==='rotaStart'){rotaWeek=e.target.value;renderView();}else if(e.target.id==='rotaBStart'){rotaBStart=e.target.value;renderView();}});

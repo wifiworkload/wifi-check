@@ -77,8 +77,8 @@ async function loadAll(){
   var read={};(q[7].data||[]).forEach(function(r){read[r.notif_id]=1;});
   var uid0=me?me.id:curUid;
   S.notifications=(q[6].data||[]).map(function(n){return {id:n.id,ts:Date.parse(n.ts),to:n.to_ids||[],title:n.title,body:n.body||'',kind:n.kind||'',demo:!!n.demo,read:read[n.id]&&uid0?[uid0]:[]};});
-  S.rota=(q[8].data||[]).map(function(r){return {week:r.week_from,active:r.active,cyc:r.cyc||3,ids:[r.a2,r.a3,r.a4,r.a1||null]};});
-  S.rotaB=(q[9].data||[]).map(function(r){return {start:r.start_date,active:r.active,day:r.b_day,night:r.b_night};});
+  S.rota=(q[8].data||[]).map(function(r){return {week:r.week_from,active:r.active,cyc:r.cyc||3,ids:[r.a2,r.a3,r.a4,r.a1||null],fixed:r.fixed||[]};});
+  S.rotaB=(q[9].data||[]).map(function(r){return {start:r.start_date,active:r.active,day:r.b_day,night:r.b_night,fixed:!!r.fixed};});
   (lq&&!lq.error?lq.data||[]:[]).forEach(function(l){S.locs[l.att_id+'|'+l.kind]={status:l.status,lat:l.lat,lng:l.lng,acc:l.acc,place:l.place||null};});
   (qq&&!qq.error?qq.data||[]:[]).forEach(function(r){S.quota[r.emp+'|'+r.yr+'|'+r.type]=r.days;});
   S.quotaLog=(ql&&!ql.error?ql.data||[]:[]).map(function(r){return {emp:r.emp,yr:r.yr,type:r.type,old:r.old_days,nw:r.new_days,note:r.note||'',by:r.by_id,ts:Date.parse(r.at)};});
