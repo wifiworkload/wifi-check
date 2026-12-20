@@ -28,7 +28,7 @@ function xgSheet(team,f,t){
   cols.forEach(function(c){r2.push(c.flex?{v:c.s.start.replace(':','.')+'-'+c.s.end.replace(':','.')+' , '+c.flex.start.replace(':','.')+' - '+c.flex.end.replace(':','.'),st:{fill:'00FF00',bold:true,center:true}}:{v:xgHead(c.s),st:H});});
   r2.push({v:'Remark',st:H});
   mem.forEach(function(e,i){r2.push({v:tag(i),st:{fill:fillOf(i),bold:true,center:true}});});
-  var rows=[r1,r2];
+  var rows=[r1,r2],cnt=mem.map(function(){return {vac:0,per:0,sick:0,oth:0};});
   for(var d=f,n=0;d<=t&&n<370;d=addDays(d,1),n++){
     var w=dowOf(d),we=w===0||w===6,hol=state.holidays&&state.holidays[d]?holName(d):'',holOff=team==='A'&&hol&&!we;
     var row=[{v:XG_DOW[w],st:we?OR:(holOff?HOL:{center:true})},{v:xgDate(d),st:holOff?HOL:{center:true}}],rem=[],lv={};
@@ -40,7 +40,7 @@ function xgSheet(team,f,t){
       if(fx)txt+=' ('+c.flex.start.replace(':','.')+'–'+c.flex.end.replace(':','.')+')';
       if(use.off&&use.regular){
         var ri2=LT[use.regular.id],who=ri2!=null?tag(ri2):use.regular.name,k=use.kind==='swap'?'สลับกะ':(XG_LV[use.kind]||'หยุด');
-        if(!fx||use===sl){rem.push(who+' '+k+(wk?' · แทน: '+(wi!=null?tag(wi)+' ('+wk.name+')':wk.name):' · ไม่มีคนทำแทน')+(use.note&&!LEAVE_TH[use.kind]&&use.note!==k?' · '+use.note:''));if(ri2!=null&&use.kind!=='swap')lv[ri2]=XG_LV[use.kind]||'หยุด';}
+        if(!fx||use===sl){rem.push(who+' '+k+(wk?' · แทน: '+(wi!=null?tag(wi)+' ('+wk.name+')':wk.name):' · ไม่มีคนทำแทน')+(use.note&&!LEAVE_TH[use.kind]&&use.note!==k?' · '+use.note:''));if(ri2!=null&&use.kind!=='swap'){lv[ri2]=XG_LV[use.kind]||'หยุด';cnt[ri2][XG_LV[use.kind]?use.kind:'oth']++;}}
       }
       if(fx&&sl&&sl.off&&!rem.length&&sl.regular){var r3=LT[sl.regular.id];rem.push((r3!=null?tag(r3):sl.regular.name)+' สลับเป็นกะ '+c.flex.start.replace(':','.')+'–'+c.flex.end.replace(':','.'));}
       row.push({v:txt,st:wi!=null?{fill:fillOf(wi),center:true}:{center:true}});
@@ -50,8 +50,14 @@ function xgSheet(team,f,t){
     mem.forEach(function(e,i){row.push({v:lv[i]||'',st:lv[i]?{fill:fillOf(i),center:true}:{center:true}});});
     rows.push(row);
   }
-  var last=XL_COL(nc+mem.length);
-  return {name:'Team '+team,rows:rows,plain:true,freeze:2,filter:'A2:'+last+rows.length,
+  var last=XL_COL(nc+mem.length),nd=rows.length;
+  /* สรุปการลาในช่วงที่ส่งออก (นับวันทำงานที่ลา · วันหยุดราชการ/วันที่ไม่มีกะไม่นับ) */
+  rows.push([]);
+  rows.push([{v:'สรุปการลา '+xgDate(f)+' – '+xgDate(t),st:{bold:true,size:12,border:false}}]);
+  rows.push(['','ชื่อ','ลาพักร้อน','ลากิจ','ลาป่วย','หยุดอื่น ๆ','รวม (วัน)'].map(function(h){return {v:h,st:H};}));
+  mem.forEach(function(e,i){var c=cnt[i],sum=c.vac+c.per+c.sick+c.oth,cs={center:true};
+    rows.push([{v:tag(i),st:{fill:fillOf(i),bold:true,center:true}},{v:e.name,st:{}},{v:c.vac,st:cs},{v:c.per,st:cs},{v:c.sick,st:cs},{v:c.oth,st:cs},{v:sum,st:{center:true,bold:true}}]);});
+  return {name:'Team '+team,rows:rows,plain:true,freeze:2,filter:'A2:'+last+nd,
     merges:mem.length>1?[XL_COL(lv0)+'1:'+last+'1']:[],
     widths:[8,20].concat(cols.map(function(c){return c.flex?26:15;}),[40],mem.map(function(){return 9;}))};
 }
