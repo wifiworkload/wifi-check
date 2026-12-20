@@ -18,7 +18,7 @@ function xgSheet(team,f,t){
   var H={fill:'0D0D0D',color:'FFFFFF',bold:true,center:true},G={fill:'A6A6A6'},OR={fill:'FFC000',center:true},HOL={fill:'F4B183',center:true};
   var tag=function(i){return i==null||i<0?'':L.charAt(i);};
   var fillOf=function(i){return XG_FILL[i%XG_FILL.length];};
-  /* แถว 1: ตัวอักษร = ชื่อ · หมายเหตุ · ลา */
+  /* แถวตัวอักษร = ชื่อ · หมายเหตุ · ลา */
   var r1=[{v:'Team '+team,st:{bold:true,size:12,border:false}},{v:'',st:{border:false}}];
   cols.forEach(function(c,i){var e=mem[i];r1.push(e?{v:tag(i)+' = '+e.name,st:{fill:fillOf(i),bold:true,center:true}}:{v:'',st:{border:false}});});
   r1.push({v:'ระบุ ลาพักร้อน / ลากิจ / ลาป่วย',st:{fill:'FFFF00',bold:true,italic:true,center:true}});
@@ -28,7 +28,7 @@ function xgSheet(team,f,t){
   cols.forEach(function(c){r2.push(c.flex?{v:c.s.start.replace(':','.')+'-'+c.s.end.replace(':','.')+' , '+c.flex.start.replace(':','.')+' - '+c.flex.end.replace(':','.'),st:{fill:'00FF00',bold:true,center:true}}:{v:xgHead(c.s),st:H});});
   r2.push({v:'Remark',st:H});
   mem.forEach(function(e,i){r2.push({v:tag(i),st:{fill:fillOf(i),bold:true,center:true}});});
-  var rows=[r1,r2],cnt=mem.map(function(){return {vac:0,per:0,sick:0,oth:0};});
+  var rows=[],cnt=mem.map(function(){return {vac:0,per:0,sick:0,oth:0};});
   for(var d=f,n=0;d<=t&&n<370;d=addDays(d,1),n++){
     var w=dowOf(d),we=w===0||w===6,hol=state.holidays&&state.holidays[d]?holName(d):'',holOff=team==='A'&&hol&&!we;
     var row=[{v:XG_DOW[w],st:we?OR:(holOff?HOL:{center:true})},{v:xgDate(d),st:holOff?HOL:{center:true}}],rem=[],lv={};
@@ -50,15 +50,16 @@ function xgSheet(team,f,t){
     mem.forEach(function(e,i){row.push({v:lv[i]||'',st:lv[i]?{fill:fillOf(i),center:true}:{center:true}});});
     rows.push(row);
   }
-  var last=XL_COL(nc+mem.length),nd=rows.length;
-  /* สรุปการลาในช่วงที่ส่งออก (นับวันทำงานที่ลา · วันหยุดราชการ/วันที่ไม่มีกะไม่นับ) */
-  rows.push([]);
-  rows.push([{v:'สรุปการลา '+xgDate(f)+' – '+xgDate(t),st:{bold:true,size:12,border:false}}]);
-  rows.push(['','ชื่อ','ลาพักร้อน','ลากิจ','ลาป่วย','หยุดอื่น ๆ','รวม (วัน)'].map(function(h){return {v:h,st:H};}));
+  /* สรุปการลาไว้ด้านบนสุด (ส่งออกเป็นปีก็เห็นทันที) · นับวันทำงานที่ลา · วันหยุดราชการ/วันที่ไม่มีกะไม่นับ */
+  var top=[[{v:'สรุปการลา '+xgDate(f)+' – '+xgDate(t),st:{bold:true,size:12,border:false}}]];
+  top.push(['','ชื่อ','ลาพักร้อน','ลากิจ','ลาป่วย','หยุดอื่น ๆ','รวม (วัน)'].map(function(h){return {v:h,st:H};}));
   mem.forEach(function(e,i){var c=cnt[i],sum=c.vac+c.per+c.sick+c.oth,cs={center:true};
-    rows.push([{v:tag(i),st:{fill:fillOf(i),bold:true,center:true}},{v:e.name,st:{}},{v:c.vac,st:cs},{v:c.per,st:cs},{v:c.sick,st:cs},{v:c.oth,st:cs},{v:sum,st:{center:true,bold:true}}]);});
-  return {name:'Team '+team,rows:rows,plain:true,freeze:2,filter:'A2:'+last+nd,
-    merges:mem.length>1?[XL_COL(lv0)+'1:'+last+'1']:[],
+    top.push([{v:tag(i),st:{fill:fillOf(i),bold:true,center:true}},{v:e.name,st:{}},{v:c.vac,st:cs},{v:c.per,st:cs},{v:c.sick,st:cs},{v:c.oth,st:cs},{v:sum,st:{center:true,bold:true}}]);});
+  top.push([]);
+  var lr=top.length+1,hr=lr+1,last=XL_COL(nc+mem.length);
+  rows=top.concat([r1,r2],rows);
+  return {name:'Team '+team,rows:rows,plain:true,freeze:hr,filter:'A'+hr+':'+last+rows.length,
+    merges:mem.length>1?[XL_COL(lv0)+lr+':'+last+lr]:[],
     widths:[8,20].concat(cols.map(function(c){return c.flex?26:15;}),[40],mem.map(function(){return 9;}))};
 }
 function XL_COL(i){var s='';i++;while(i>0){var m=(i-1)%26;s=String.fromCharCode(65+m)+s;i=Math.floor((i-1)/26);}return s;}

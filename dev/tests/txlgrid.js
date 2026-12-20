@@ -24,10 +24,10 @@ ok(r['Team B'].head.slice(0,5).join('|')==='DAY|Date|07.00 - 19.00|19.00 - 07.00
 ok(Object.values(r['Team A'].legend).join('')==='ABCD'&&Object.keys(r['Team A'].legend).length===4,'Team A legend A–D = '+JSON.stringify(r['Team A'].legend));
 ok(Object.values(r['Team B'].legend).join('')==='AB','Team B legend A–B = '+JSON.stringify(r['Team B'].legend));
 ok(r['Team A'].rows===28&&r['Team B'].rows===28,'one row per day (28)');
-ok(r['Team A'].freeze==='A3','two header rows frozen');
+ok(r['Team A'].hr===9&&r['Team A'].freeze==='A10'&&r['Team B'].freeze==='A'+(r['Team B'].hr+1),'leave summary on top, legend + header rows frozen (A '+r['Team A'].freeze+', B '+r['Team B'].freeze+')');
 ok(r['Team A'].checked>=70&&r['Team B'].checked>=20,'checked '+r['Team A'].checked+' + '+r['Team B'].checked+' shift cells against the normal export');
 ok(r['Team A'].gray>=30,'weekend cells grey ('+r['Team A'].gray+')');
 const b1=r['Team B'].b1.filter(Boolean);ok(b1.includes('A')&&b1.includes('B'),'Team B swaps day/night every 2 weeks (07.00 column: '+[...new Set(b1)].join(',')+')');
-ok(Object.values(r['Team A'].summary).some(x=>x&&x[4]>0),'leave summary at the bottom: '+JSON.stringify(r['Team A'].summary));
+ok(Object.values(r['Team A'].summary).some(x=>x&&x[4]>0),'leave summary at the top: '+JSON.stringify(r['Team A'].summary));
 ok(r.err.length===0,'every letter matches who works'+(r.err.length?': '+r.err.slice(0,5).join(' / '):''));
 console.log(errs.length?errs.join('\n'):'NO ERRORS');await b.close();process.exit(errs.length?1:0);})();
