@@ -1683,5 +1683,8 @@
 "พักร้อน": "Vacation",
 "ระบุ ลาพักร้อน / ลากิจ / ลาป่วย": "Note vacation / personal / sick leave",
 "เลือกได้ไม่เกิน 1 ปี": "Choose at most 1 year",
-"แบบตาราง A/B/C/D": "A/B/C/D grid"
+"แบบตาราง A/B/C/D": "A/B/C/D grid",
+"สรุปการลา ": "Leave summary ",
+"หยุดอื่น ๆ": "Other days off",
+"รวม (วัน)": "Total (days)"
 }

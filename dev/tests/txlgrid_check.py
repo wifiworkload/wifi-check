@@ -15,8 +15,26 @@ for sn,team,starts in (('Team A','ทีม A',['10:00','18:00','23:30','08:30']
     for i,st in enumerate(starts):
         v=ws.cell(1,3+i).value
         if v:leg[v.split(' = ')[1]]=v.split(' = ')[0]
-    out[sn]={'legend':leg,'head':[c.value for c in ws[2]],'rows':ws.max_row-2,'freeze':ws.freeze_panes,'checked':0,'gray':0}
-    for r in range(3,ws.max_row+1):
+    out[sn]={'legend':leg,'head':[c.value for c in ws[2]],'freeze':ws.freeze_panes,'checked':0,'gray':0}
+    end=3
+    while ws.cell(end,2).value:end+=1
+    out[sn]['rows']=end-3
+    lvc={}
+    for r in range(3,end):
+        for k in range(len(leg)):
+            v=ws.cell(r,len(starts)+4+k).value
+            if v:lvc[(k,v)]=lvc.get((k,v),0)+1
+    # สรุปการลาด้านล่าง
+    sm={}
+    for r in range(end+3,end+3+len(leg)):
+        sm[ws.cell(r,2).value]=[ws.cell(r,c).value for c in range(3,8)]
+    out[sn]['summary']=sm
+    names=list(leg.keys())
+    for k,nm in enumerate(names):
+        e=[lvc.get((k,'พักร้อน'),0),lvc.get((k,'ลากิจ'),0),lvc.get((k,'ลาป่วย'),0),lvc.get((k,'หยุด'),0)]
+        if sm.get(nm)!=e+[sum(e)]:E.append('%s สรุปการลาของ %s = %s ควรเป็น %s'%(sn,nm,sm.get(nm),e+[sum(e)]))
+    out[sn]['b1']=[ws.cell(r,3).value for r in range(3,end)]
+    for r in range(3,end):
         dt=iso(ws.cell(r,2).value);dow=ws.cell(r,1).value
         for i,st in enumerate(starts):
             c=ws.cell(r,3+i);v=c.value or '';fill=c.fill.fgColor.rgb if c.fill and c.fill.fill_type=='solid' else None
