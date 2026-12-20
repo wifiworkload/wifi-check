@@ -38,6 +38,7 @@ python3 patch_workhrs.py >/dev/null
 python3 patch_dsum.py >/dev/null
 python3 patch_rotafix.py >/dev/null
 python3 patch_homefit.py >/dev/null
+python3 patch_xlgrid.py >/dev/null
 python3 build_prod.py >/dev/null
 python3 patch_skel.py >/dev/null
 python3 patch_sw.py >/dev/null
