@@ -12,6 +12,7 @@ function noteTarget(n){
   var A=me.role==='admin',t=n.title||'',d=noteDate(n),who=(n.to||[]).map(emp).filter(function(x){return x&&x.role==='staff';})[0];
   var team=t==='ตารางกะทีม B'?'B':who&&who.team==='B'?'B':(!A&&me.team==='B'?'B':'A');
   var sched={v:'schedule',label:'ตารางกะ',d:d,t:team};
+  if(n.kind==='remind')return A?null:{v:'home',label:'ลงเวลา'}; // แจ้งเตือนลงเวลา → หน้าลงเวลา
   if(t==='สรุปการเข้างานเมื่อวาน')return A?{v:'today',label:'สรุปการเข้างาน',dsum:d}:null;
   if(/คำขอลา/.test(t))return A?{v:'leaves',label:'คำขอลา',lvf:t==='คำขอลาใหม่'?'pending':'all'}:{v:'leave',label:'ขอลา'};
   if(/การลา/.test(t))return A?{v:'leaves',label:'คำขอลา',lvf:'all'}:{v:'leave',label:'ขอลา'};

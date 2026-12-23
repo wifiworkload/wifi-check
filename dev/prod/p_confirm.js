@@ -8,6 +8,8 @@ var CF_ACTS={
   'lv-approve':function(b){var l=state.leaves.find(function(x){return x.id===b.getAttribute('data-id');}),e=l&&emp(l.emp);return 'อนุมัติ'+(l?LEAVE_TH[l.type]:'การลา')+(e?' ของ '+e.name:'')+(l?' ('+l.days+' วัน)':'')+'?';},
   'save-rules':1,'save-emp':1,'save-slot':1,'save-att':1,'save-days':1,'rota-save':1,'rotab-save':1,'hol-add':1,'apply-csv':1,'flex-save':1,'lvq-def':1,'name-save':1,
   'dsum-save':function(){var c=dsumCfg(),on=dsumUi.on==null?c.on:dsumUi.on,el=$('dsumTime'),t=(el&&el.value||c.time).slice(0,5);return on?'ส่งสรุปการเข้างานของเมื่อวานให้ผู้ดูแลทุกวัน เวลา '+t+' น.?':'ปิดการส่งสรุปการเข้างานประจำวัน?';},
+  'zone-save':function(){var d=zoneDraft();if(zoneInvalid())return null;return d.on?'บังคับเขตลงเวลา ('+d.places.length+' สถานที่) — กะที่เลือกต้องเปิดตำแหน่งและอยู่ในเขตจึงจะลงเวลาได้?':'บันทึกการตั้งค่าเขตลงเวลา (ปิดการบังคับ)?';},
+  'rem-save':function(){var c=remCfg(),i=remUi.i==null?c.i:remUi.i,o=remUi.o==null?c.o:remUi.o;return 'บันทึกแจ้งเตือนลงเวลา: เข้างาน '+(i?'เปิด':'ปิด')+' · ออกงาน '+(o?'เปิด':'ปิด')+'?';},
   'demo-save':function(){var c=demoCfg(),on=demoUi.on==null?c.on:demoUi.on;return on?'เปิด Mode DEMO ตั้งแต่ '+thDate(dv.demoFrom||c.from,{day:'numeric',month:'short'})+' ถึง '+thDate(dv.demoTo||c.to,{day:'numeric',month:'short',year:'numeric'})+'? ระบบจะลงเวลาและยื่นลาแทนพนักงานประจำกะ':'ปิด Mode DEMO?';}
 };
 function cfText(b){var t=(b.textContent||'').replace(/\s+/g,' ').trim();return t?'ยืนยัน "'+t+'"?':'ยืนยันการทำรายการนี้?';}
@@ -32,9 +34,10 @@ document.addEventListener('click',function(e){
   if(cfPass)return;
   var b=e.target.closest&&e.target.closest('[data-act]');if(!b||b.disabled||!me)return;
   var a=b.getAttribute('data-act'),f=CF_ACTS[a];if(!f)return;
+  var tx=typeof f==='function'?f(b):cfText(b);if(tx===null)return; // null = ข้อมูลไม่ครบ ปล่อยให้ปุ่มทำงานเองแล้วแจ้งข้อผิดพลาด (ไม่ถาม)
   e.stopImmediatePropagation();e.preventDefault();
   var sel='[data-act="'+a+'"]'+(b.getAttribute('data-id')?'[data-id="'+b.getAttribute('data-id')+'"]':'');
-  askConfirm(typeof f==='function'?f(b):cfText(b)).then(function(ok){
+  askConfirm(tx).then(function(ok){
     if(!ok)return;
     var t=b.isConnected?b:document.querySelector(sel);if(!t)return;
     cfPass=true;try{t.click();}finally{cfPass=false;}

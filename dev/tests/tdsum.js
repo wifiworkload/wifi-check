@@ -46,7 +46,7 @@ ok(!(await isOpen(p)),'Escape closes');
 // Admin tool › กฎ › สรุปประจำวัน
 await p.click('#nav [data-v=profile]');await p.click('#main .admtool');await p.waitForTimeout(250);
 await p.click('[data-set-tab=rule]');await p.waitForTimeout(80);
-ok(JSON.stringify(await p.$$eval('#main .stile:not([hidden])',e=>e.map(x=>x.dataset.tile)))==='["rules","dsum"]','rules tab has the daily summary tile');
+ok(JSON.stringify(await p.$$eval('#main .stile:not([hidden])',e=>e.map(x=>x.dataset.tile)))==='["rules","zone","rem","dsum"]','rules tab has the daily summary tile');
 await p.click('[data-set-open=dsum]');await p.waitForTimeout(150);
 t=await p.textContent('#dsumCard');
 ok(t.includes('ส่งของวันนี้แล้ว')&&await p.$('#dsumCard [data-act=dsum-sw][aria-checked=true]')!==null&&(await p.inputValue('#dsumTime'))==='09:00','card: on, 09:00, sent today');

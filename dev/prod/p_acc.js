@@ -25,6 +25,8 @@ var SET_META={
   hol:['hol','cal','วันหยุดราชการ / นักขัตฤกษ์','ทีม A หยุด · ทีม B ทำตามรอบ'],
   lvq:['leave','bag','การตั้งค่าวันลา','สิทธิ์วันลารายคน · ปรับเพิ่ม/ลด · ลาแทนพนักงาน'],
   rules:['rule','clock','กฎการลงเวลา','เวลาเปิดให้ลงเวลา และเกณฑ์สาย'],
+  zone:['rule','pin','เขตลงเวลา','กะที่ต้องเปิดตำแหน่งและอยู่ในเขตสถานที่ที่กำหนด · วางพิกัดได้'],
+  rem:['rule','bell','แจ้งเตือนลงเวลาเข้า-ออกงาน','เตือนพนักงานตอนเปิดให้ลงเวลา / เลิกงาน · เปิด/ปิด'],
   dsum:['rule','bell','สรุปการเข้างานประจำวัน','ส่งสรุปเมื่อวานให้ผู้ดูแลทุกเช้า · เปิด/ปิด · ตั้งเวลา'],
   export:['io','down','ส่งออกตารางกะ','ดาวน์โหลดเป็น Excel'],
   import:['io','up','นำเข้าตารางกะ','จากไฟล์ Excel หรือ .csv'],
@@ -37,8 +39,8 @@ var SET_META={
 // ชื่อสั้นบนไอคอน (ชื่อเต็ม + คำอธิบาย อยู่ใน title และหัวหน้าต่าง)
 // หัวข้อบนหน้า (รวมหลายหมวดให้หน้าสั้น ไม่ต้องเลื่อนมาก) · ปุ่มกรองยังแยกตาม SET_TABS
 var SET_SECS=[['work','ตั้งค่างาน',['shift','hol','leave','rule']],['io','ข้อมูล',['io']],['test','ทดสอบ',['test']]];
-var SET_SHORT={rota:'หมุนกะทีม A',rotab:'รอบทีม B',hol:'วันหยุด',lvq:'ตั้งค่าวันลา',rules:'กฎลงเวลา',dsum:'สรุปประจำวัน',export:'ส่งออกตารางกะ',import:'นำเข้าตารางกะ',bk:'สำรองข้อมูล',sim:'ทดสอบลงเวลา',geot:'ทดสอบตำแหน่ง',demo:'Mode DEMO',clr:'ล้างข้อมูลทดสอบ'};
-var SET_ORDER=['rota','rotab','hol','lvq','rules','dsum','export','import','bk','sim','geot','demo','clr'];
+var SET_SHORT={rota:'หมุนกะทีม A',rotab:'รอบทีม B',hol:'วันหยุด',lvq:'ตั้งค่าวันลา',rules:'กฎลงเวลา',zone:'เขตลงเวลา',rem:'เตือนลงเวลา',dsum:'สรุปประจำวัน',export:'ส่งออกตารางกะ',import:'นำเข้าตารางกะ',bk:'สำรองข้อมูล',sim:'ทดสอบลงเวลา',geot:'ทดสอบตำแหน่ง',demo:'Mode DEMO',clr:'ล้างข้อมูลทดสอบ'};
+var SET_ORDER=['rota','rotab','hol','lvq','rules','zone','rem','dsum','export','import','bk','sim','geot','demo','clr'];
 function accIdOf(c,i){
   if(c.querySelector('[data-v="sim"]'))return 'sim';
   if(c.querySelector('[data-act^="rotab"]')||c.id==='rotaBEd')return 'rotab';
@@ -53,6 +55,8 @@ function accIdOf(c,i){
   if(c.id==='geoTestCard')return 'geot';
   if(c.id==='demoCard')return 'demo';
   if(c.id==='dsumCard')return 'dsum';
+  if(c.id==='zoneCard')return 'zone';
+  if(c.id==='remCard')return 'rem';
   var h2=c.querySelector('h2');if(h2&&/Push/.test(h2.textContent))return 'push';
   return 'c'+i;
 }
@@ -81,6 +85,7 @@ function settingsAcc(){
       var m=SET_META[id],sub=m[3],bd='';
       if(id==='hol'){var n=Object.keys(state.holidays||{}).filter(function(d){return d>=bkk(now()).date;}).length;sub=n+' วันข้างหน้า · '+sub;}
       if(id==='demo'&&demoActive())bd='<i class="stbd on">ON</i>';
+      if(id==='zone'&&ST().zoneOn)bd='<i class="stbd on">ON</i>';
       return '<button type="button" class="stile" data-tile="'+id+'" data-grp="'+m[0]+'" data-set-open="'+id+'" aria-haspopup="dialog" title="'+esc(m[2]+' · '+sub)+'">'+
         '<span class="stic" aria-hidden="true"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">'+SET_IC[m[1]]+'</svg>'+bd+'</span>'+
         '<span class="stl">'+(SET_SHORT[id]||m[2])+'</span></button>';

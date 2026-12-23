@@ -22,8 +22,8 @@ function geoReverse(lat,lng){
     .catch(function(){clearTimeout(tm);return null;});
 }
 /* ผู้ดูแลปิด "ต้องอนุญาตตำแหน่งก่อนลงเวลา" (settings.geo_required): ไม่ขอตำแหน่ง ไม่บล็อก ไม่บันทึก */
-function geoReq(){return ST().geoRequired!==false;}
-function geoStart(){
+function geoReq(){return ST().geoRequired!==false||zoneNow();} /* กะที่ต้องอยู่ในเขตลงเวลา: ขอตำแหน่งเสมอ */
+function geoStart(fresh){
   var g={status:'wait',lat:null,lng:null,acc:null,place:null,placeWait:false};geo=g;
   if(!geoReq()){g.status='off';g.p=Promise.resolve(g);return g;}
   g.p=new Promise(function(res){
@@ -35,7 +35,7 @@ function geoStart(){
         g.status='ok';g.lat=pos.coords.latitude;g.lng=pos.coords.longitude;g.acc=Math.round(pos.coords.accuracy||0);g.placeWait=true;geoPaint();
         geoReverse(g.lat,g.lng).then(function(pl){g.place=pl;g.placeWait=false;geoPaint();res(g);});
       },function(err){g.status=err&&err.code===1?'denied':(err&&err.code===3?'timeout':'unavailable');geoPaint();res(g);},
-      {enableHighAccuracy:true,timeout:12000,maximumAge:60000});
+      {enableHighAccuracy:true,timeout:12000,maximumAge:fresh||zoneNow()?0:60000});
     }catch(e){g.status='unavailable';geoPaint();res(g);}
   });
   return g;
@@ -44,10 +44,11 @@ function geoCoords(L){return L.lat.toFixed(5)+', '+L.lng.toFixed(5);}
 function geoMap(L){return 'https://www.google.com/maps?q='+L.lat.toFixed(6)+','+L.lng.toFixed(6);}
 function geoBad(st){return st==='denied'?'ไม่ได้อนุญาตตำแหน่ง':'อ่านค่าตำแหน่งไม่ได้';}
 /* ต้องอนุญาตตำแหน่งก่อนจึงลงเวลาได้ · ระหว่างรอคำตอบจากเครื่องก็ยังกดยืนยันไม่ได้ */
-function geoBlocked(){if(!geoReq())return false;return !geo||geo.status==='wait'||geo.status==='denied';}
+function geoBlocked(){if(zoneNow())return zoneBlocked();if(!geoReq())return false;return !geo||geo.status==='wait'||geo.status==='denied';}
 /* ข้อความในหน้าต่างยืนยัน */
 function geoModalHtml(){
   var g=geo;
+  if(zoneNow()&&!(g&&g.status==='denied'))return zoneModalHtml(g); /* กะที่ต้องอยู่ในเขต: บอกว่าอยู่ในเขตหรือไม่ (พนักงานด้วย) */
   if(!geoAdm()&&!(g&&g.status==='denied'))return ''; /* พนักงาน: ไม่ใส่ตำแหน่งลงหน้าเว็บเลย (แม้ซ่อนอยู่) */
   if(g&&g.status==='off')return '<span class="muted">ไม่ขอตำแหน่ง (ผู้ดูแลปิดไว้)</span>';
   if(!g||g.status==='wait')return '<span class="muted">กำลังหาตำแหน่ง…</span>';
@@ -56,13 +57,13 @@ function geoModalHtml(){
   return '<span class="chip late">อ่านค่าตำแหน่งไม่ได้</span><br><span class="muted small">ยังลงเวลาได้ ผู้ดูแลจะเห็นว่าอ่านค่าตำแหน่งไม่ได้</span>';
 }
 /* พนักงาน: ไม่แสดงบรรทัดตำแหน่งเลย ยกเว้นตอนไม่ได้อนุญาต (ต้องบอกวิธีเปิด) */
-function geoRowOn(){return geoAdm()||!!(geo&&geo.status==='denied');}
+function geoRowOn(){return geoAdm()||zoneNow()||!!(geo&&geo.status==='denied');}
 function geoPaint(){
   var el=document.getElementById('mLoc');if(el)el.innerHTML=geoModalHtml();
   var rw=document.getElementById('mLocRow');if(rw)rw.style.display=geoRowOn()?'':'none';
   var b=document.querySelector('#modal [data-act="modal-ok"]');if(b&&!busy)b.disabled=geoBlocked();
 }
-document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('[data-act="geo-retry"]');if(b&&modal){e.stopPropagation();geoStart();geoPaint();}},true);
+document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('[data-act="geo-retry"]');if(b&&modal){e.stopPropagation();geoStart(true);geoPaint();}},true);
 /* บันทึกหลังเข้า/ออกงานสำเร็จ (ไม่ทำให้การลงเวลาช้า) */
 async function geoSave(kind,attId){
   var g=geo;if(!g||!attId||g.status==='off')return;
