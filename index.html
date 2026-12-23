@@ -976,15 +976,15 @@ var EN_DK=Object.keys(EN_D).sort(function(a,b){return b.length-a.length;});
 function _tx(s){return LANG==='en'&&Object.prototype.hasOwnProperty.call(EN,s)?EN[s]:s;}
 function _td(s){if(LANG!=='en'||!s)return s;s=String(s);EN_DK.forEach(function(k){if(s.indexOf(k)>=0)s=s.split(k).join(EN_D[k]);});return s;}
 if(LANG==='en')document.documentElement.lang='en';
-function setLang(l,noSave){if(l===LANG)return;LANG=l;if(!noSave){if(typeof prefSave==='function')prefSave('lang',l);else try{localStorage.setItem('wc-lang',l);}catch(e){}}
+function setLang(l,noSave,keepMenu){if(l===LANG)return;LANG=l;if(!noSave){if(typeof prefSave==='function')prefSave('lang',l);else try{localStorage.setItem('wc-lang',l);}catch(e){}}
   document.documentElement.lang=l;var nv=document.getElementById('nav');if(nv)nv.setAttribute('aria-label',l==='en'?'Menu':'เมนู');
   var keep={};document.querySelectorAll('input[id],select[id],textarea[id]').forEach(function(x){if(x.type!=='file')keep[x.id]=[x.type,x.type==='checkbox'||x.type==='radio'?x.checked:x.value];});
-  relocalize();themeOpen=false;bellOpen=false;renderAll();
+  relocalize();themeOpen=!!keepMenu&&themeOpen;bellOpen=false;renderAll();
   Object.keys(keep).forEach(function(id){var x=document.getElementById(id);if(!x||x.type!==keep[id][0])return;if(x.type==='checkbox'||x.type==='radio')x.checked=keep[id][1];else if(x.value!==keep[id][1]){x.value=keep[id][1];}});
-  var f=document.querySelector('[data-act="lang-set"]');if(f&&f.focus)try{f.focus({preventScroll:true});}catch(e){}}
+  var f=document.querySelector((themeOpen?'.thpop ':'')+'[data-act="lang-set"]');if(f&&f.focus)try{f.focus({preventScroll:true});}catch(e){}}
 function langBtn(){var en=LANG==='en';return '<button class="iconbtn langbtn" data-act="lang-set" data-l="'+(en?'th':'en')+'" lang="'+(en?'th':'en')+'" aria-label="'+(en?'เปลี่ยนเป็นภาษาไทย':'Switch to English')+'" title="'+(en?'ภาษาไทย':'English')+'">'+(en?'ไทย':'EN')+'</button>';}
 function langRow(){var en=LANG==='en';return '<button type="button" class="swrow langsw" role="switch" aria-checked="'+en+'" data-act="lang-set" data-l="'+(en?'th':'en')+'" aria-label="'+(en?'Language: English (switch to Thai)':'ภาษา: ไทย (เปลี่ยนเป็นอังกฤษ)')+'"><span>'+(en?'Language':'ภาษา')+'</span><span class="lsw"><span lang="th"'+(en?'':' class="on"')+'>ไทย</span><span class="sw'+(en?' on':'')+'"><i></i></span><span lang="en"'+(en?' class="on"':'')+'>EN</span></span></button>';}
-document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('[data-act="lang-set"]');if(b){e.stopPropagation();var l=b.getAttribute('data-l');if(l!==LANG){if(typeof gearAsk==='function'&&b.closest('.thpop'))gearAsk('lang',l);else setLang(l);}}},true);
+document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('[data-act="lang-set"]');if(b){e.stopPropagation();var l=b.getAttribute('data-l');if(l!==LANG){var inMenu=!!b.closest('.thpop');if(inMenu&&typeof gearRevert==='function')gearRevert();setLang(l,false,inMenu);}}},true);
 if(LANG==='en'){var nv0=document.getElementById('nav');if(nv0)nv0.setAttribute('aria-label','Menu');}
 function relocalize(){
 DOW_TH.splice.apply(DOW_TH,[0,DOW_TH.length].concat([_tx('อาทิตย์'),_tx('จันทร์'),_tx('อังคาร'),_tx('พุธ'),_tx('พฤหัสบดี'),_tx('ศุกร์'),_tx('เสาร์')]));
