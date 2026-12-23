@@ -7,10 +7,13 @@ const fit=p=>p.evaluate(()=>{const c=document.querySelector('#main .card.hero').
   const bottom=nr.top>innerHeight/2?nr.top:innerHeight;return {fits:c.bottom<=bottom+1,ring:Math.round(r.width),gap:Math.round(bottom-c.bottom),hscroll:document.documentElement.scrollWidth>document.documentElement.clientWidth};});
 async function login(p,u,pw){await p.fill('#lu',u);await p.fill('#lp',pw);await p.click('#lbtn');await p.waitForTimeout(700);}
 
+// ล็อกนาฬิกา พ. 23 ธ.ค. 2569 09.00 = ช่วงที่การ์ดยาวที่สุด (ข้อความกะถัดไป 3 บรรทัด) ผลจะเหมือนกันทุกวัน
+const FIT_AT='2026-12-23T09:00:00+07:00';
 // 1) พอดีจอ: หลายขนาด (vivo Y 360x760, vivo V 393x873, เล็ก 320x640) + ฟอนต์โหลดทีหลัง + ตัวอักษรใหญ่ 130%
 for(const [w,h,n] of [[360,760,'vivoY'],[393,873,'vivoV'],[320,640,'small'],[412,915,'big']]){
  for(const mode of ['normal','fontswap','bigtext']){
   const p=await b.newPage({viewport:{width:w,height:h},hasTouch:true,isMobile:true});p.on('pageerror',e=>errs.push(e.message));
+  await p.clock.install({time:new Date(FIT_AT)});
   await p.goto('file://'+S+'preview_detail.html');await p.waitForTimeout(300);await noBanner(p);
   await login(p,'malee','Temp1234!');
   // ฟอนต์จริงโหลดเสร็จ = ตัวหนังสือในการ์ดสูงขึ้นหลังวาดครั้งแรก
