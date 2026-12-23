@@ -14,15 +14,13 @@ const logout=async()=>{await p.click('[data-act=theme]');await p.click('[data-ac
 const vis=sel=>p.$eval(sel,e=>!!e.getClientRects().length).catch(()=>false);
 const calls=n=>p.evaluate(n=>window.__calls.filter(c=>c[0]==='rpc'&&c[1]===n).map(c=>c[2]),n);
 
-// ---------- ฟันเฟืองบนหน้าล็อกอิน: เปลี่ยนภาษาต้องยืนยัน ----------
-await p.click('[data-act=theme]');await p.click('.thpop [data-act=lang-set]');await p.waitForTimeout(150);
-ok(await vis('.thpop .gask')&&await p.evaluate(()=>document.documentElement.lang)==='th','language: asks to confirm, not changed yet');
-await p.click('[data-act=gear-no]');await p.waitForTimeout(100);
-ok(!(await vis('.thpop .gask'))&&await p.evaluate(()=>document.documentElement.lang)==='th','language: cancel keeps Thai');
-await p.click('.thpop [data-act=lang-set]');await p.click('[data-act=gear-yes]');await p.waitForTimeout(300);
-ok(await p.evaluate(()=>document.documentElement.lang)==='en'&&(await p.textContent('#main h1')).trim()==='Sign in','language: confirm switches to English');
-await p.click('[data-act=theme]');await p.click('.thpop [data-act=lang-set]');await p.click('[data-act=gear-yes]');await p.waitForTimeout(300);
-ok(await p.evaluate(()=>document.documentElement.lang)==='th','language: back to Thai (with confirm)');
+// ---------- ฟันเฟืองบนหน้าล็อกอิน: สวิตช์ภาษาเปลี่ยนทันที ไม่ถามยืนยัน ----------
+await p.click('[data-act=theme]');await p.click('.thpop [data-act=lang-set]');await p.waitForTimeout(300);
+ok(!(await vis('.thpop .gask'))&&!(await p.$('#cfbox .overlay')),'language switch: no confirm');
+ok(await p.evaluate(()=>document.documentElement.lang)==='en'&&(await p.textContent('#main h1')).trim()==='Sign in','language: switches to English at once');
+if(!(await vis('.thpop')))await p.click('[data-act=theme]');
+await p.click('.thpop [data-act=lang-set]');await p.waitForTimeout(300);
+ok(await p.evaluate(()=>document.documentElement.lang)==='th','language: back to Thai (no confirm)');
 if(await vis('.thpop'))await p.click('[data-act=theme]');
 
 // ---------- พนักงาน: หน้า "ลา" ----------

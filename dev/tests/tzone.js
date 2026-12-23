@@ -170,7 +170,7 @@ ok(!(await p.$('#top .pop [data-act=bell-remind]')),'admin has no personal remin
 await ctx.close();
 // ภาษาอังกฤษ: การ์ด + หน้าต่างลงเวลา ไม่มีคำไทยหลง
 ({ctx,p}=await open({hm:HM,zone:true,rules:ALL,geo:OUT}));
-await p.click('[data-act=theme]');await p.click('.thpop [data-act=lang-set][data-l=en]');await p.click('.thpop [data-act=gear-yes]');await p.waitForTimeout(350);
+await p.click('[data-act=theme]');await p.click('.thpop [data-act=lang-set][data-l=en]');await p.waitForTimeout(350);
 await p.keyboard.press('Escape');await p.waitForTimeout(100);
 await p.click('#main [data-act=checkin]');await settle(p);
 t=await p.textContent('#mLoc');
