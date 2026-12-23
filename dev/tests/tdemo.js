@@ -38,12 +38,8 @@ await p.click('[data-set-open=demo]');await p.waitForTimeout(150);
 let t=await p.textContent('#demoCard');
 ok(t.includes('ปิดอยู่')&&await p.$('#demoCard [data-act=demo-sw][aria-checked=false]')!==null,'DEMO off by default');
 ok(await p.$('.demopill')===null,'no DEMO pill when off');
-await p.click('[data-act=demo-sw]');await p.waitForTimeout(100);
-ok(await p.$('#demoCard [data-act=demo-sw][aria-checked=true]')!==null,'switch on (not saved yet)');
-ok(await p.evaluate(()=>!window.__mockdb.settings[0].demo_on),'not saved before pressing save');
-await p.click('[data-act=demo-save]');await p.waitForTimeout(120);
-ok((await p.textContent('#cfbox')).includes('1 ธ.ค.')&&(await p.textContent('#cfbox')).includes('31 ธ.ค.'),'confirm asks with period (1–31 Dec)');
-await yes();
+await p.click('[data-act=demo-sw]');await p.waitForTimeout(300);
+ok(!(await p.$('#cfbox .overlay'))&&await p.$('#demoCard [data-act=demo-sw][aria-checked=true]')!==null,'switch on: saved at once, no confirm');
 let c=await calls('admin_set_demo');
 ok(c.length===1&&c[0].p_on===true&&c[0].p_from==='2026-12-01'&&c[0].p_to==='2026-12-31','saved: on, 1–31 Dec');
 ok((await p.textContent('#demoCard')).includes('กำลังทำงาน')&&await vis('.demopill'),'status running + DEMO pill in top bar');
@@ -54,7 +50,7 @@ c=await calls('admin_set_demo');ok(c.length===2&&c[1].p_to==='2026-12-20'&&await
 // ข้อมูลที่ DEMO สร้าง → ล้างได้ (ข้อมูลจริงไม่หาย)
 const before=await p.evaluate(()=>window.__mockdb.attendance.length);
 await p.evaluate(()=>{const db=window.__mockdb;db.attendance.push({id:'dm1',emp:'e2',work_date:'2026-11-30',shift_id:'A9',check_in:'2026-11-30T09:00:00+07:00',check_out:null,late_min:0,late_flag:false,early_min:0,early_flag:false,is_cover:false,demo:true});db.leaves.push({id:'dl1',emp:'e3',type:'vac',from_date:'2026-12-10',to_date:'2026-12-10',days:1,reason:'ไปเที่ยว',status:'pending',created_at:new Date().toISOString(),demo:true});});
-await p.click('#main section.spop.open .spx');await p.click('[data-set-open=demo]');await p.click('[data-act=demo-sw]');await p.click('[data-act=demo-sw]');await p.waitForTimeout(100);
+await p.click('#main section.spop.open .spx');await p.click('[data-set-open=demo]');await p.waitForTimeout(100);
 await p.click('[data-act=demo-save]');await yes(); // บันทึกซ้ำ → โหลดข้อมูลใหม่
 ok((await p.textContent('#demoCard .demosum')).replace(/\s+/g,' ').includes('1 ลงเวลา · 1 คำขอลา'),'card counts DEMO data');
 await p.click('[data-act=demo-clear]');await p.waitForTimeout(250);
@@ -65,8 +61,8 @@ ok(await p.evaluate(b=>window.__mockdb.attendance.length===b&&!window.__mockdb.l
 await p.click('#main section.spop.open .spx');await p.waitForTimeout(100);await p.click('#nav [data-v=today]');await p.waitForTimeout(200);
 await p.click('.demopill');await p.waitForTimeout(250);
 ok(await vis('#demoCard'),'DEMO pill opens the DEMO card');
-await p.click('[data-act=demo-sw]');await p.click('[data-act=demo-save]');await p.waitForTimeout(100);
-ok((await p.textContent('#cfbox')).includes('ปิด Mode DEMO'),'turning off asks to confirm');await yes();
+await p.click('[data-act=demo-sw]');await p.waitForTimeout(300);
+ok(!(await p.$('#cfbox .overlay')),'turning off: no confirm');
 ok(await p.evaluate(()=>window.__mockdb.settings[0].demo_on===false)&&await p.$('.demopill')===null,'DEMO off → pill gone');
 await p.click('#main section.spop.open .spx');
 // อนุมัติลา: เลือก "ไม่มีคนทำแทน"

@@ -122,7 +122,7 @@ function gearAskHtml(){
   return '<div class="gask" role="alert"><p class="small"><b>'+msg+'</b></p><div class="row" style="gap:8px"><button class="btn grow" data-act="gear-yes">ยืนยัน</button><button class="btn sec" data-act="gear-no">ยกเลิก</button></div></div>';
 }
 /* โหมดกลางวัน ↔ กลางคืน เป็นสวิตช์ (ธีมสว่าง/มืดเดิม) · ธีมอื่น (White Black Glass สีเอง) เลือกจากปุ่มด้านล่าง
-   สวิตช์อยู่ฝั่งกลางคืนเมื่อธีมตอนนี้เป็นแบบมืด · กดแล้วถามยืนยันเหมือนทุกการเปลี่ยนในเมนูนี้ */
+   สวิตช์อยู่ฝั่งกลางคืนเมื่อธีมตอนนี้เป็นแบบมืด · กดแล้วเปลี่ยนทันที ไม่ถามยืนยัน (สวิตช์เปิด/ปิดทุกตัวในแอปไม่ถาม · 23 ธ.ค. 2569) */
 function dayRow(t,sel){
   var night=effDark(),act=t==='light'||t==='dark',pend=sel!==t&&(sel==='light'||sel==='dark');
   return '<button type="button" class="swrow daysw'+(act?' on':'')+(pend?' pend':'')+'" role="switch" aria-checked="'+night+'" data-act="theme-set" data-t="'+(night?'light':'dark')+'" aria-label="'+(night?'โหมดกลางคืน (กดเพื่อเปลี่ยนเป็นกลางวัน)':'โหมดกลางวัน (กดเพื่อเปลี่ยนเป็นกลางคืน)')+'">'+
@@ -157,7 +157,7 @@ document.addEventListener('change',function(e){var t=e.target;if(t&&(t.id==='cus
 document.addEventListener('click',function(e){
   var b=e.target.closest&&e.target.closest('[data-act]');if(!b)return;
   var a=b.getAttribute('data-act');
-  if(a==='theme-set'){e.stopPropagation();var tt=b.getAttribute('data-t');if(themeLock&&tt!=='light'&&tt!=='dark')return;if(tt===curTheme()&&!gearPend)return;if(tt===curTheme()){gearRevert();renderChrome();return;}gearAsk('theme',tt);return;}
+  if(a==='theme-set'){e.stopPropagation();var tt=b.getAttribute('data-t');if(themeLock&&tt!=='light'&&tt!=='dark')return;if(tt===curTheme()&&!gearPend)return;if(tt===curTheme()){gearRevert();renderChrome();return;}if(b.classList.contains('daysw')){gearRevert();themeOpen=true;setTheme(tt);return;}gearAsk('theme',tt);return;}
   if(a==='gear-yes'){e.stopPropagation();gearConfirm();return;}
   if(a==='gear-no'){e.stopPropagation();gearRevert();renderChrome();return;}
   if(a==='cust-base'||a==='cust-pick'){e.stopPropagation();var cur=gearPend&&gearPend.k==='color'?gearPend.v:customCfg(),nv=a==='cust-base'?{c:cur.c,base:b.getAttribute('data-b')}:{c:b.getAttribute('data-c'),base:cur.base};applyCustom(nv);gearAsk('color',nv);return;}

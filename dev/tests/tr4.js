@@ -57,9 +57,9 @@ ok(await p.$('.dsrange')===null&&(await p.textContent('.dsinfo')).includes('30 �
 // แถบสีด้านบนตามธีม
 await p.click('[data-act=theme]');await p.click('.thpop .thopt[data-t=black]');await p.click('[data-act=gear-yes]');await p.waitForTimeout(200);
 ok(await meta()==='rgb(0, 0, 0)','top bar color follows Black theme');
-await p.click('.thpop .daysw');await p.click('[data-act=gear-yes]');await p.waitForTimeout(200);
+await p.click('.thpop .daysw');await p.waitForTimeout(200);
 ok(await meta()==='rgb(243, 248, 238)','toggle (from Black) → day: top bar follows');
-await p.click('.thpop .daysw');await p.click('[data-act=gear-yes]');await p.waitForTimeout(200);
+await p.click('.thpop .daysw');await p.waitForTimeout(200);
 ok(await meta()==='rgb(12, 23, 16)','night mode: top bar follows');
 await p.click('.thpop .thopt[data-t=custom]');await p.click('[data-act=gear-yes]');await p.click('[data-act=cust-pick][data-c="#9B51E0"]');await p.waitForTimeout(100);await p.click('[data-act=gear-yes]');await p.waitForTimeout(200);
 ok(await meta()!=='rgb(12, 23, 16)'&&await meta()!=='rgb(0, 0, 0)','top bar color follows custom color ('+await meta()+')');

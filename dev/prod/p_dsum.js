@@ -95,7 +95,8 @@ document.addEventListener('click',function(e){
   else if(a==='dsum-next'&&dsum.d<addDays(td,-1))dsumOpen(addDays(dsum.d,1));
   else if(a==='dsum-day'){var d=dsum.d;dsumClose();view='today';resetUi();renderAll();window.scrollTo(0,0);setTimeout(function(){openDet('day:'+d);},30);}
   else if(a==='dsum-view')dsumOpen(addDays(td,-1));
-  else if(a==='dsum-sw'&&view==='settings'){var c=dsumCfg();dsumUi.on=!(dsumUi.on==null?c.on:dsumUi.on);dsumUi.msg='';rerenderSettings();}
+  else if(a==='dsum-sw'&&view==='settings'){if(dsumUi.busy)return;var c=dsumCfg();dsumUi.on=!(dsumUi.on==null?c.on:dsumUi.on);dsumUi.msg=''; // สวิตช์ = บันทึกทันที ไม่ถามยืนยัน
+    dsumSave().then(function(){if(dsumUi.err){dsumUi.on=null;rerenderSettings();}});}
   else if(a==='dsum-save'&&view==='settings')dsumSave();
 },true);
 document.addEventListener('change',function(e){if(e.target&&e.target.id==='dsumTime'){dv.dsumTime=e.target.value;dsumUi.msg='';}},true);

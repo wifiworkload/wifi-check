@@ -56,7 +56,8 @@ document.addEventListener('click',function(e){
   var a=b.getAttribute('data-act');
   if(a==='demo-go'){e.stopPropagation();view='settings';setTab='test';accOpen='demo';resetUi();renderAll();window.scrollTo(0,0);return;} // ป้าย DEMO บนแถบบน → เปิดการ์ด
   if(view!=='settings')return;e.stopPropagation();
-  if(a==='demo-sw'){var c=demoCfg();demoUi.on=!(demoUi.on==null?c.on:demoUi.on);demoUi.msg='';rerenderSettings();}
+  if(a==='demo-sw'){if(demoUi.busy)return;var c=demoCfg();demoUi.on=!(demoUi.on==null?c.on:demoUi.on);demoUi.msg=''; // สวิตช์ = บันทึกทันที ไม่ถามยืนยัน
+    demoSave().then(function(){if(demoUi.err){demoUi.on=null;rerenderSettings();}});}
   else if(a==='demo-save')demoSave();
   else if(a==='demo-clear')demoClear(true);
   else if(a==='demo-clear-yes')demoClear(false);

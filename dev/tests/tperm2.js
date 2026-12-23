@@ -35,7 +35,7 @@ const yes=async p=>{await p.waitForTimeout(80);const y=await p.$('#cfbox [data-c
  ok(await p.evaluate(()=>document.documentElement.getAttribute('data-theme'))==='light','staff (locked): saved Liquid Glass shown as day mode');
  await p.click('[data-act=theme]');await p.waitForTimeout(250);
  ok(await p.$$eval('.thpop .thopt',e=>e.length)===0&&!!(await p.$('.thpop .thlock')),'staff (locked): only day/night switch, with a note');
- await p.click('.thpop .daysw');await p.waitForTimeout(150);await p.click('.thpop [data-act=gear-yes]');await p.waitForTimeout(300);
+ await p.click('.thpop .daysw');await p.waitForTimeout(300);
  ok(await p.evaluate(()=>document.documentElement.getAttribute('data-theme'))==='dark','staff (locked): day/night switch still works');
  await ctx.close();}
 // ---------- พนักงาน: ผู้ดูแลอนุญาตแล้ว ----------

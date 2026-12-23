@@ -149,14 +149,14 @@ function remCard(){
     '<div class="pref">'+swRow('rem-in-sw',i,'เตือนลงเวลาเข้างาน')+'<p class="muted small remh">ตอนเปิดให้ลงเวลา (ก่อนเข้ากะ '+ob+' นาที) และอีกครั้งเมื่อเลยเวลาเข้างาน 15 นาทีแล้วยังไม่ลง</p>'+
     swRow('rem-out-sw',o,'เตือนลงเวลาออกงาน')+'<p class="muted small remh">ตอนถึงเวลาเลิกงาน และอีกครั้งเมื่อเลยเวลาเลิกงาน 15 นาทีแล้วยังไม่ลง</p></div>'+
     (demoActive()?'<p class="small"><span class="chip late">Mode DEMO เปิดอยู่</span> ช่วงนี้เตือนในกระดิ่งอย่างเดียว ไม่เด้งที่มือถือ</p>':'')+
-    '<div class="row"><button class="btn" data-act="rem-save"'+(u.busy?' disabled':'')+'>บันทึก</button>'+
+    '<div class="row">'+
     (u.msg?'<span class="ok" role="status">'+esc(u.msg)+'</span>':'')+(u.err?'<span class="err" role="alert">'+esc(u.err)+'</span>':'')+'</div></section>';
 }
 async function remSave(){
   var c=remCfg(),u=remUi,i=u.i==null?c.i:u.i,o=u.o==null?c.o:u.o;u.err='';u.msg='';u.busy=true;rerenderSettings();
   try{
     await rpc('admin_set_remind',{p_in:i,p_out:o});await loadAll();u.i=null;u.o=null;
-    u.msg=i||o?'บันทึกแล้ว':'ปิดแจ้งเตือนลงเวลาแล้ว';toast(u.msg,(i?'เตือนเข้างาน':'')+(i&&o?' · ':'')+(o?'เตือนออกงาน':'')||'ไม่มีการเตือน','ok');
+    u.msg=i||o?'บันทึกแล้ว':'ปิดแจ้งเตือนลงเวลาแล้ว';u.i=null;u.o=null;toast(u.msg,(i?'เตือนเข้างาน':'')+(i&&o?' · ':'')+(o?'เตือนออกงาน':'')||'ไม่มีการเตือน','ok');
   }catch(e){u.err=errMsg(e);}
   u.busy=false;renderAll();
 }
@@ -171,15 +171,17 @@ document.addEventListener('click',function(e){
   if(me.role!=='admin'||view!=='settings')return;
   e.stopPropagation();
   var d=zoneDraft(),i=+b.getAttribute('data-zi');
-  if(a==='zone-sw'){d.on=!d.on;zoneUi.msg='';rerenderSettings();}
+  if(a==='zone-sw'){if(zoneUi.busy)return;d.on=!d.on;zoneUi.msg=''; // สวิตช์ = บันทึกทันที (พร้อมสถานที่/กะในการ์ด) ไม่ถามยืนยัน
+    zoneSave().then(function(){if(zoneUi.err&&zoneUi.d===d){d.on=!d.on;rerenderSettings();}});}
   else if(a==='zone-add'){d.places.push({name:'',lat:null,lng:null,r:200,place:'',txt:'',bad:false,wait:false});zoneUi.msg='';rerenderSettings();var n=$('zpC'+(d.places.length-1));if(n)n.focus();}
   else if(a==='zone-del'){d.places.splice(i,1);zoneUi.msg='';rerenderSettings();}
   else if(a==='zone-here')zoneHere(i);
   else if(a==='zone-day'){var s=b.getAttribute('data-s'),w=+b.getAttribute('data-w'),l=d.rules[s]||(d.rules[s]=[]),k=l.indexOf(w);if(k>=0)l.splice(k,1);else l.push(w);l.sort();b.classList.toggle('on',k<0);b.setAttribute('aria-pressed',String(k<0));zoneUi.msg='';}
   else if(a==='zone-save')zoneSave();
-  else if(a==='rem-in-sw'){var c=remCfg();remUi.i=!(remUi.i==null?c.i:remUi.i);remUi.msg='';rerenderSettings();}
-  else if(a==='rem-out-sw'){var c2=remCfg();remUi.o=!(remUi.o==null?c2.o:remUi.o);remUi.msg='';rerenderSettings();}
-  else if(a==='rem-save')remSave();
+  else if(a==='rem-in-sw'||a==='rem-out-sw'){ // สวิตช์ = บันทึกทันที ไม่ถามยืนยัน
+    if(remUi.busy)return;var c=remCfg();if(a==='rem-in-sw')remUi.i=!(remUi.i==null?c.i:remUi.i);else remUi.o=!(remUi.o==null?c.o:remUi.o);remUi.msg='';
+    remSave().then(function(){if(remUi.err){remUi.i=null;remUi.o=null;rerenderSettings();}});
+  }
 },true);
 /* พิมพ์/วางในช่อง → เก็บในร่าง (ไม่วาดใหม่ทั้งการ์ด เคอร์เซอร์จะได้ไม่หาย) */
 document.addEventListener('input',function(e){
