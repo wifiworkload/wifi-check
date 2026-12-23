@@ -1196,7 +1196,9 @@
 "ใส่ชื่อสถานที่": "Enter a place name",
 "เพิ่มสถานที่อย่างน้อย 1 แห่งก่อนเปิดใช้": "Add at least 1 place before turning it on",
 "กะที่บังคับไม่ถูกต้อง": "Invalid shift rules",
-"วันที่บังคับไม่ถูกต้อง": "Invalid days"
+"วันที่บังคับไม่ถูกต้อง": "Invalid days",
+"ลาป่วยย้อนหลังได้ไม่เกิน 3 วัน": "Sick leave can be backdated up to 3 days",
+"ลาป่วยลาล่วงหน้าไม่ได้ (ลาได้ถึงวันนี้)": "Sick leave cannot be in advance (up to today)"
 },
 "<button class=\"uname ubtn\" data-act=\"profile\" title=\"โปรไฟล์\">": "<button class=\"uname ubtn\" data-act=\"profile\" title=\"Profile\">",
 "<button class=\"iconbtn\" data-act=\"profile\" aria-label=\"โปรไฟล์\" title=\"โปรไฟล์\"": "<button class=\"iconbtn\" data-act=\"profile\" aria-label=\"Profile\" title=\"Profile\"",
@@ -1776,5 +1778,11 @@
 "เพิ่มสถานที่อย่างน้อย 1 แห่งก่อนเปิดใช้": "Add at least 1 place before turning it on",
 "แจ้งเตือนลงเวลาเข้า-ออกงาน": "Check-in / check-out reminders",
 "ใส่ชื่อสถานที่ที่ ": "Enter a name for place ",
-"ไม่มีการเตือน": "No reminders"
+"ไม่มีการเตือน": "No reminders",
+" วันก่อน": " days ago",
+"<div class=\"sbseg\" role=\"group\" aria-label=\"วันที่เริ่มลา\">": "<div class=\"sbseg\" role=\"group\" aria-label=\"Leave start date\">",
+"ลาป่วยย้อนหลังได้ไม่เกิน 3 วัน": "Sick leave can be backdated up to 3 days",
+"ลาป่วยลาล่วงหน้าไม่ได้ (ลาได้ถึงวันนี้)": "Sick leave cannot be in advance (up to today)",
+"ลาป่วยลาล่วงหน้าไม่ได้ · ลาวันนี้ หรือย้อนหลังได้ไม่เกิน 3 วัน": "Sick leave cannot be taken in advance · today or up to 3 days back",
+"วันนี้": "Today"
 }

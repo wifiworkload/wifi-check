@@ -1,10 +1,10 @@
 /* วันลา (28 พ.ย. 2569)
    - สิทธิ์วันลารายคน ต่อปี: ค่าตั้งต้น (settings.q_*) หรือที่ผู้ดูแลกำหนดเอง (leave_quota) · ปรับ ตั้งเป็น/เพิ่ม/ลด ได้ตลอด มีประวัติ (leave_quota_log)
    - พนักงานยื่นลา: เลือกวันเริ่ม + จำนวนวัน · พักร้อน/ลากิจ เริ่มได้ตั้งแต่วันนี้ (ถึงเที่ยงคืน) ย้อนหลังไม่ได้
-     ลาป่วย เริ่มได้เฉพาะวันนี้ (ตั้งแต่ 00.00) ลาล่วงหน้าไม่ได้ ครั้งละไม่เกิน 3 วัน
+     ลาป่วย ลาล่วงหน้าไม่ได้ · ลาวันนี้ หรือย้อนหลังได้ไม่เกิน 3 วัน (เลือกวันเริ่ม วันนี้…3 วันก่อน · ลาได้ถึงวันนี้) · สิทธิ์ 30 วัน/ปี
    - ผู้ดูแลลาแทนพนักงาน (ต้องใส่เหตุผล) → เปิดหน้าอนุมัติ + เลือกผู้ทำแทนให้ทันที
    - รายงาน › สถิติ: การ์ดสิทธิ์วันลาคงเหลือรายคน */
-var LV_MAX={vac:30,per:30,sick:3};
+var LV_MAX={vac:30,per:30,sick:4},SICK_BACK=3;
 var lvq={yr:'',type:'vac',mode:'set',days:'',note:'',pick:{},all:true,ask:null,err:'',msg:'',dErr:'',dMsg:''};
 var lvAdm={open:false,emp:'',type:'vac',len:1,reason:'',err:''};
 function curYear(){return +bkk(now()).date.slice(0,4);}
@@ -16,8 +16,10 @@ function usedY(empId,type,statuses,yr){
   return state.leaves.filter(function(l){return l.emp===empId&&l.type===type&&statuses.indexOf(l.status)>=0&&l.from.slice(0,4)===y;}).reduce(function(a,l){return a+l.days;},0);
 }
 function leaveEmps(){return byOrder(state.employees.filter(function(e){return e.active&&e.shift;}));}
-function lvLen(){var m=LV_MAX[lv.type]||30,n=+lv.len||1;return Math.max(1,Math.min(m,n));}
-function lvRule(t){return t==='sick'?'ลาป่วยเริ่มได้เฉพาะวันนี้ (ตั้งแต่ 00.00) ลาล่วงหน้าไม่ได้ · ครั้งละไม่เกิน 3 วัน':'ลาล่วงหน้าได้ · ลาวันนี้ได้ถึงเที่ยงคืนวันนี้ · ย้อนหลังไม่ได้';}
+function lvSb(){var k=+lv.sb||0;return Math.max(0,Math.min(SICK_BACK,k));}
+function lvMax(t){t=t||lv.type;return t==='sick'?lvSb()+1:(LV_MAX[t]||30);} // ลาป่วย: ลาได้ถึงวันนี้
+function lvLen(){var m=lvMax(),n=+lv.len||1;return Math.max(1,Math.min(m,n));}
+function lvRule(t){return t==='sick'?'ลาป่วยลาล่วงหน้าไม่ได้ · ลาวันนี้ หรือย้อนหลังได้ไม่เกิน 3 วัน':'ลาล่วงหน้าได้ · ลาวันนี้ได้ถึงเที่ยงคืนวันนี้ · ย้อนหลังไม่ได้';}
 function lenStepper(act,n,max){
   return '<div class="lenst" role="group" aria-label="จำนวนวัน"><button type="button" class="btn sec sm" data-act="'+act+'" data-n="-1" aria-label="ลดจำนวนวัน"'+(n<=1?' disabled':'')+'>−</button>'+
     '<b class="tnum" aria-live="polite">'+n+' วัน</b><button type="button" class="btn sec sm" data-act="'+act+'" data-n="1" aria-label="เพิ่มจำนวนวัน"'+(n>=max?' disabled':'')+'>+</button></div>';
@@ -31,7 +33,7 @@ function balHtml(empId){
 function viewLeave(){
   if(!me.shift)return '<div class="stack"><h1>ลา</h1><section class="card"><p>บัญชีนี้ไม่มีกะประจำ จึงไม่ต้องยื่นขอลา พนักงานสำรอง (Operation) จะถูกมอบหมายเป็นผู้ทำแทนโดยผู้ดูแล</p></section></div>';
   var today=bkk(now()).date,sick=lv.type==='sick';
-  var f=sick?today:getDv('lvFrom',today);if(sick)dv.lvFrom=today;
+  var f=sick?addDays(today,-lvSb()):getDv('lvFrom',today);if(sick)dv.lvFrom=f;
   var n=lvLen(),t=addDays(f,n-1);dv.lvTo=t;
   var days=countDays(me.id,f,t);
   var mine=state.leaves.filter(function(l){return l.emp===me.id;}).sort(function(a,b){return b.ts-a.ts;});
@@ -39,8 +41,8 @@ function viewLeave(){
     '<section class="card stack"><h2>คำขอใหม่</h2>'+
     '<div class="typeseg" role="group" aria-label="ประเภทการลา">'+['vac','per','sick'].map(function(k){return '<button data-act="lvtype" data-t="'+k+'" aria-pressed="'+(lv.type===k)+'">'+LEAVE_TH[k]+'</button>';}).join('')+'</div>'+
     '<p class="muted small lvrule">'+lvRule(lv.type)+'</p>'+
-    '<div class="fields"><div><label>วันที่เริ่มลา</label>'+(sick?'<div class="dfield dfix" aria-label="วันที่เริ่มลา">'+esc(thDate(today,{weekday:'short',day:'numeric',month:'short',year:'numeric'}))+' <span class="chip">วันนี้</span></div>':dateField('lvFrom',f))+'</div>'+
-    '<div><label>จำนวนวัน</label>'+lenStepper('lv-len',n,LV_MAX[lv.type])+'</div></div>'+
+    '<div class="fields"><div><label>วันที่เริ่มลา</label>'+(sick?'<div class="sbseg" role="group" aria-label="วันที่เริ่มลา">'+[0,1,2,3].map(function(k){var d=addDays(today,-k);return '<button type="button" data-act="lv-sb" data-n="'+k+'" aria-pressed="'+(lvSb()===k)+'"><b>'+(k?k+' วันก่อน':'วันนี้')+'</b><span class="small">'+esc(thDate(d,{weekday:'short',day:'numeric',month:'short'}))+'</span></button>';}).join('')+'</div>':dateField('lvFrom',f))+'</div>'+
+    '<div><label>จำนวนวัน</label>'+lenStepper('lv-len',n,lvMax())+'</div></div>'+
     '<p class="muted small">ลาถึง <b>'+esc(thDate(t,{weekday:'short',day:'numeric',month:'short',year:'numeric'}))+'</b> · '+(days?'วันทำงานที่ลา: <b>'+days+' วัน</b> ('+shiftTxt(me)+')':'ช่วงนี้ไม่มีกะของคุณ (ทีมไม่ทำงาน)')+'</p>'+
     '<div><label for="lvReason">เหตุผล (ไม่บังคับ)</label><input id="lvReason" maxlength="120" value="'+esc(lv.reason)+'" placeholder="เช่น ไปพบแพทย์ ธุระครอบครัว"></div>'+
     '<div class="err" role="alert">'+esc(lv.err)+'</div>'+(lv.ok?'<p class="ok" role="status">'+esc(lv.ok)+'</p>':'')+
@@ -144,8 +146,9 @@ document.addEventListener('input',function(e){
 document.addEventListener('click',async function(e){
   var b=e.target.closest&&e.target.closest('[data-act]');if(!b||!me||b.disabled)return;
   var a=b.getAttribute('data-act'),n=+b.getAttribute('data-n');
-  if(a==='lv-len'){e.stopPropagation();lv.len=Math.max(1,Math.min(LV_MAX[lv.type]||30,lvLen()+n));lv.err='';lv.ok='';renderView();return;}
-  if(a==='lvtype'){lv.len=Math.min(lvLen(),LV_MAX[b.getAttribute('data-t')]||30);return;} // ปุ่มเดิมทำต่อ (เปลี่ยนประเภท)
+  if(a==='lv-len'){e.stopPropagation();lv.len=Math.max(1,Math.min(lvMax(),lvLen()+n));lv.err='';lv.ok='';renderView();return;}
+  if(a==='lv-sb'){e.stopPropagation();lv.sb=Math.max(0,Math.min(SICK_BACK,n));lv.len=1;lv.err='';lv.ok='';renderView();return;} // เปลี่ยนวันเริ่มลาป่วย (เพิ่มจำนวนวันได้ถึงวันนี้)
+  if(a==='lvtype'){var t1=b.getAttribute('data-t');if(t1==='sick'){lv.sb=0;lv.len=1;}else lv.len=Math.min(lvLen(),LV_MAX[t1]||30);return;} // ปุ่มเดิมทำต่อ (เปลี่ยนประเภท)
   if(me.role!=='admin')return;
   if(a==='la-open'){e.stopPropagation();lvAdm.open=true;lvAdm.err='';lvOpen=null;lvReject=null;renderView();var c=document.getElementById('laEmp');if(c)try{c.focus();}catch(x){}return;}
   if(a==='la-close'){e.stopPropagation();lvAdm.open=false;renderView();return;}

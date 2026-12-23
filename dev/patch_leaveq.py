@@ -50,6 +50,10 @@ css="""
 section.spop.open>*{flex-shrink:0}
 .lenst{display:flex;align-items:center;gap:10px;min-height:44px}.lenst b{min-width:56px;text-align:center}
 .lenst .btn{min-width:44px;font-size:18px;font-weight:700}
+.sbseg{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.sbseg button{border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:12px;padding:6px 2px;cursor:pointer;min-height:48px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;line-height:1.2}
+.sbseg button b{font-weight:600;font-size:13px}.sbseg button .small{font-size:11px;opacity:.8}
+.sbseg button[aria-pressed="true"]{background:var(--brand-strong);color:var(--on-strong);border-color:var(--brand-strong)}
 .dfix{cursor:default;gap:8px;justify-content:flex-start}
 .lvrule{margin-top:-4px}
 .lvqt td,.lvqt th{white-space:nowrap}

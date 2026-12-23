@@ -30,15 +30,19 @@ ok((await p.textContent('#nav [data-v=leave]')).trim()==='ลา','staff menu is
 await p.click('#nav [data-v=leave]');await p.waitForTimeout(200);
 ok((await p.textContent('#main h1')).trim()==='ลา','leave page title "ลา"');
 ok((await p.textContent('#main .bal')).includes('10'),'balance shows allowance');
-// ลาป่วย: วันเริ่ม = วันนี้ (เลือกไม่ได้) · สูงสุด 3 วัน
+// ลาป่วย: ลาล่วงหน้าไม่ได้ · ลาวันนี้ หรือย้อนหลังได้ไม่เกิน 3 วัน (ลาได้ถึงวันนี้)
 await p.click('[data-act=lvtype][data-t=sick]');await p.waitForTimeout(100);
-ok(await p.$('#main [data-act=dp][data-id=lvFrom]')===null&&await vis('#main .dfix'),'sick: start date fixed to today');
-ok((await p.textContent('#main .lvrule')).includes('ไม่เกิน 3 วัน'),'sick: rule shown');
-for(let i=0;i<5;i++){const pl=await p.$('[data-act=lv-len][data-n="1"]:not([disabled])');if(pl){await pl.click();await p.waitForTimeout(50);}}
-ok((await p.textContent('#main .lenst b')).includes('3')&&await p.$('[data-act=lv-len][data-n="1"][disabled]')!==null,'sick: length stops at 3 days');
+ok(await p.$('#main [data-act=dp][data-id=lvFrom]')===null&&(await p.$$('#main .sbseg [data-act=lv-sb]')).length===4,'sick: 4 start choices (today … 3 days ago), no date picker');
+ok(await p.$('#main .sbseg [data-n="0"][aria-pressed=true]')!==null,'sick: today chosen by default');
+ok((await p.textContent('#main .lvrule')).includes('ย้อนหลังได้ไม่เกิน 3 วัน'),'sick: rule shown');
+ok(await p.$('[data-act=lv-len][data-n="1"][disabled]')!==null,'sick from today: cannot add days (no advance leave)');
+await p.click('#main .sbseg [data-n="3"]');await p.waitForTimeout(100);
+ok((await p.textContent('#main .sbseg [data-n="3"]')).includes('28'),'sick: 3 days ago = 28 Nov');
+for(let i=0;i<6;i++){const pl=await p.$('[data-act=lv-len][data-n="1"]:not([disabled])');if(pl){await pl.click();await p.waitForTimeout(50);}}
+ok((await p.textContent('#main .lenst b')).includes('4')&&await p.$('[data-act=lv-len][data-n="1"][disabled]')!==null,'sick from 3 days ago: up to 4 days (until today)');
 await p.click('[data-act=lv-submit]');await p.waitForTimeout(80);{const _y=await p.$('#cfbox [data-cf=yes]');if(_y)await _y.click();}await p.waitForTimeout(300);
 let c=await calls('request_leave');
-ok(c.length===1&&c[0].p_type==='sick'&&c[0].p_from==='2026-12-01'&&c[0].p_to==='2026-12-03','sick: sends today + 3 days ('+JSON.stringify(c[0])+')');
+ok(c.length===1&&c[0].p_type==='sick'&&c[0].p_from==='2026-11-28'&&c[0].p_to==='2026-12-01','sick: sends 28 Nov – today ('+JSON.stringify(c[0])+')');
 // พักร้อน: ย้อนหลังไม่ได้
 await p.click('[data-act=lvtype][data-t=vac]');await p.waitForTimeout(100);
 ok(await p.$('#main [data-act=dp][data-id=lvFrom]')!==null,'vacation: start date can be chosen');
