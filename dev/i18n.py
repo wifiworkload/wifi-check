@@ -74,15 +74,15 @@ def classify(js,lits):
 
 # ปุ่ม/เมนูภาษา (อยู่นอกส่วนที่ถูกแปล จึงแสดงชื่อภาษาตามจริงเสมอ)
 # เปลี่ยนภาษาทันที ไม่โหลดหน้าใหม่ (ไม่หลุดล็อกอิน): แปลค่าคงที่ที่คำนวณไว้ตอนเปิดแอปใหม่ (relocalize) แล้ววาดหน้าจอใหม่
-LANGJS=r"""function setLang(l,noSave){if(l===LANG)return;LANG=l;if(!noSave){if(typeof prefSave==='function')prefSave('lang',l);else try{localStorage.setItem('wc-lang',l);}catch(e){}}
+LANGJS=r"""function setLang(l,noSave,keepMenu){if(l===LANG)return;LANG=l;if(!noSave){if(typeof prefSave==='function')prefSave('lang',l);else try{localStorage.setItem('wc-lang',l);}catch(e){}}
   document.documentElement.lang=l;var nv=document.getElementById('nav');if(nv)nv.setAttribute('aria-label',l==='en'?'Menu':'เมนู');
   var keep={};document.querySelectorAll('input[id],select[id],textarea[id]').forEach(function(x){if(x.type!=='file')keep[x.id]=[x.type,x.type==='checkbox'||x.type==='radio'?x.checked:x.value];});
-  relocalize();themeOpen=false;bellOpen=false;renderAll();
+  relocalize();themeOpen=!!keepMenu&&themeOpen;bellOpen=false;renderAll();
   Object.keys(keep).forEach(function(id){var x=document.getElementById(id);if(!x||x.type!==keep[id][0])return;if(x.type==='checkbox'||x.type==='radio')x.checked=keep[id][1];else if(x.value!==keep[id][1]){x.value=keep[id][1];}});
-  var f=document.querySelector('[data-act="lang-set"]');if(f&&f.focus)try{f.focus({preventScroll:true});}catch(e){}}
+  var f=document.querySelector((themeOpen?'.thpop ':'')+'[data-act="lang-set"]');if(f&&f.focus)try{f.focus({preventScroll:true});}catch(e){}}
 function langBtn(){var en=LANG==='en';return '<button class="iconbtn langbtn" data-act="lang-set" data-l="'+(en?'th':'en')+'" lang="'+(en?'th':'en')+'" aria-label="'+(en?'เปลี่ยนเป็นภาษาไทย':'Switch to English')+'" title="'+(en?'ภาษาไทย':'English')+'">'+(en?'ไทย':'EN')+'</button>';}
 function langRow(){var en=LANG==='en';return '<button type="button" class="swrow langsw" role="switch" aria-checked="'+en+'" data-act="lang-set" data-l="'+(en?'th':'en')+'" aria-label="'+(en?'Language: English (switch to Thai)':'ภาษา: ไทย (เปลี่ยนเป็นอังกฤษ)')+'"><span>'+(en?'Language':'ภาษา')+'</span><span class="lsw"><span lang="th"'+(en?'':' class="on"')+'>ไทย</span><span class="sw'+(en?' on':'')+'"><i></i></span><span lang="en"'+(en?' class="on"':'')+'>EN</span></span></button>';}
-document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('[data-act="lang-set"]');if(b){e.stopPropagation();var l=b.getAttribute('data-l');if(l!==LANG){if(typeof gearRevert==='function'&&b.closest('.thpop'))gearRevert();setLang(l);}}},true);
+document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('[data-act="lang-set"]');if(b){e.stopPropagation();var l=b.getAttribute('data-l');if(l!==LANG){var inMenu=!!b.closest('.thpop');if(inMenu&&typeof gearRevert==='function')gearRevert();setLang(l,false,inMenu);}}},true);
 if(LANG==='en'){var nv0=document.getElementById('nav');if(nv0)nv0.setAttribute('aria-label','Menu');}
 """
 CSS=".langopts{grid-template-columns:1fr 1fr}.langbtn{font-weight:700;font-size:13px;width:auto;min-width:40px;padding:0 10px}\n"

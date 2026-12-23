@@ -18,9 +18,10 @@ const calls=n=>p.evaluate(n=>window.__calls.filter(c=>c[0]==='rpc'&&c[1]===n).ma
 await p.click('[data-act=theme]');await p.click('.thpop [data-act=lang-set]');await p.waitForTimeout(300);
 ok(!(await vis('.thpop .gask'))&&!(await p.$('#cfbox .overlay')),'language switch: no confirm');
 ok(await p.evaluate(()=>document.documentElement.lang)==='en'&&(await p.textContent('#main h1')).trim()==='Sign in','language: switches to English at once');
-if(!(await vis('.thpop')))await p.click('[data-act=theme]');
+ok(await vis('.thpop')&&await p.$('.thpop .langsw[aria-checked=true]')!==null,'language: gear menu stays open after switching');
 await p.click('.thpop [data-act=lang-set]');await p.waitForTimeout(300);
-ok(await p.evaluate(()=>document.documentElement.lang)==='th','language: back to Thai (no confirm)');
+ok(await p.evaluate(()=>document.documentElement.lang)==='th'&&await vis('.thpop'),'language: back to Thai (no confirm, menu still open)');
+await p.click('[data-act=theme]');await p.waitForTimeout(100);
 if(await vis('.thpop'))await p.click('[data-act=theme]');
 
 // ---------- พนักงาน: หน้า "ลา" ----------

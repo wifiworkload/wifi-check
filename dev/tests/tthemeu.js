@@ -49,7 +49,7 @@ const lang=()=>p.evaluate(()=>document.documentElement.lang);
 await logout();
 ok(await lang()==='th','login page: device language (Thai)');
 await login('admin','Admin@2026');
-await p.click('[data-act=theme]');await p.click('.thpop [data-act=lang-set]');await p.waitForTimeout(450);
+await p.click('[data-act=theme]');await p.click('.thpop [data-act=lang-set]');await p.waitForTimeout(150);await p.click('[data-act=theme]');await p.waitForTimeout(450);
 ok(await lang()==='en'&&(await p.textContent('#nav')).includes('Schedule'),'admin switches to English');
 ok(await p.evaluate(()=>window.__mockdb.profiles.find(x=>x.id==='e0').prefs.lang)==='en','English saved to admin profile');
 ok(await p.evaluate(()=>localStorage.getItem('wc-lang'))!=='en','device language unchanged');
