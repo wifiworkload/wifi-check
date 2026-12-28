@@ -19,7 +19,14 @@ for(const vp of [{width:1280,height:900},{width:390,height:844}]){
  ok((await box()).includes('กะกลางวัน 07.00–19.00')&&(await box()).includes('กะกลางคืน 19.00–07.00'),tag+' card shows current times');
  const th=await p.$$eval('#main section.spop.open thead th',x=>x.map(t=>t.innerText.trim()));
  ok(th.includes('07.00–19.00')&&th.includes('19.00–07.00'),tag+' table header uses current times ('+th.join(' | ')+')');
- await p.click('[data-act=shb-edit]');await p.waitForTimeout(150);
+ {await p.evaluate(()=>{const s=document.querySelector('#main section.spop.open');s.__keep=1;s.scrollTop=s.scrollHeight;window.__st=s.scrollTop;const r=s.getBoundingClientRect();window.__rc=[r.top,r.left,r.height].map(Math.round).join(',');});
+  await p.click('[data-act=shb-edit]');await p.waitForTimeout(150);
+  const k=await p.evaluate(()=>{const s=document.querySelector('#main section.spop.open'),r=s.getBoundingClientRect();return {same:s.__keep===1,st:s.scrollTop,st0:window.__st,rc:[r.top,r.left,r.height].map(Math.round).join(','),rc0:window.__rc};});
+  ok(k.same,tag+' pressing เปลี่ยนเวลากะ keeps the same popup (not rebuilt)');
+  ok(Math.abs(k.st-k.st0)<=1&&k.rc===k.rc0,tag+' popup does not move when opening editor ('+k.st0+'→'+k.st+', '+k.rc0+'→'+k.rc+')');
+  await p.click('[data-act=shb-cancel]');await p.waitForTimeout(100);
+  ok(await p.evaluate(()=>document.querySelector('#main section.spop.open').__keep===1),tag+' cancel keeps the same popup');
+  await p.click('[data-act=shb-edit]');await p.waitForTimeout(150);}
  ok(await p.inputValue('#shbDs')==='07:00'&&await p.inputValue('#shbNe')==='07:00',tag+' editor starts with current times');
  ok((await p.textContent('#shbBox .dfield')).includes('18'),tag+' default start = next Friday 18 Dec');
  // กรอกเวลากลางวัน → กลางคืนตามให้อัตโนมัติ

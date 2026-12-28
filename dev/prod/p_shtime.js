@@ -66,8 +66,10 @@ function shbOpen(){
   var a=f&&f.B1?f.B1:B1,b=f&&f.B2?f.B2:B2;
   shbUi={edit:true,ds:a.start,de:a.end,ns:b.start,ne:b.end,msg:''};
   if(f)dv.shbFrom=f.from;else delete dv.shbFrom;
-  shbKeep(renderView);
+  shbKeep(shbRedraw);
 }
+/* วาดใหม่เฉพาะการ์ดเวลากะ (ไม่วาดทั้งหน้า → ป๊อปอัปไม่ถูกสร้างใหม่ ไม่ขยับ) */
+function shbRedraw(){var b=$('shbBox');if(!b){renderView();return;}b.outerHTML=shbSection();}
 function shbCheck(){
   var u=shbUi,t=bkk(now()).date,f=getDv('shbFrom',shbDefFrom());
   if(!/^\d\d:\d\d$/.test(u.ds)||!/^\d\d:\d\d$/.test(u.de)||!/^\d\d:\d\d$/.test(u.ns)||!/^\d\d:\d\d$/.test(u.ne))return 'กรอกเวลาให้ครบ';
@@ -100,7 +102,7 @@ function shbSum(){var s=$('shbSum'),u=shbUi;if(s&&u.ds&&u.de&&u.ns&&u.ne)s.textC
 document.addEventListener('click',function(e){
   var b=e.target&&e.target.closest&&e.target.closest('[data-act]');if(!b)return;var a=b.getAttribute('data-act');
   if(a==='shb-edit')shbOpen();
-  else if(a==='shb-cancel'){shbUi={edit:false,msg:''};shbKeep(renderView);}
+  else if(a==='shb-cancel'){shbUi={edit:false,msg:''};shbKeep(shbRedraw);}
   else if(a==='shb-save')shbKeep(shbSave);
   else if(a==='shb-del')shbKeep(function(){return shbDel(b.getAttribute('data-id'));});
   else if(a==='shb-pre'){var v=b.getAttribute('data-v'),z=hmAdd(v,720);shbUi.ds=v;shbUi.de=z;shbUi.ns=z;shbUi.ne=v;shbFill();}
