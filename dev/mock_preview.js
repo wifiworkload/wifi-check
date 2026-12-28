@@ -154,7 +154,7 @@ function locPutM(att,kind,emp,a){db.locs=db.locs||[];if(db.locs.some(function(l)
 function zoneChkM(d,s,a){if(!zoneReqM(d,s))return;if(a.p_lat==null||a.p_lng==null)throw new Error('กะนี้ต้องเปิดตำแหน่ง (GPS) และอยู่ในเขตลงเวลา จึงจะลงเวลาได้');
   var best=null,bn='-',acc=Math.min(Math.max(a.p_acc||0,0),50),t=Math.PI/180;
   for(var i=0;i<db.settings[0].zone_places.length;i++){var z=db.settings[0].zone_places[i],x=Math.sin((z.lat-a.p_lat)*t/2),y=Math.sin((z.lng-a.p_lng)*t/2),dd=2*6371000*Math.asin(Math.sqrt(x*x+Math.cos(a.p_lat*t)*Math.cos(z.lat*t)*y*y));if(dd<=z.r+acc)return;if(best===null||dd<best){best=dd;bn=z.name;}}
-  throw new Error('อยู่นอกเขตลงเวลา (ห่างจาก '+bn+' ประมาณ '+Math.round(best)+' ม.)');}
+  throw new Error('อยู่นอกเขตลงเวลา ต้องอยู่ที่ '+bn+' จึงจะลงเวลาได้');}
 var RPC={
  admin_set_zone:function(a){if(session.role!=='admin')throw new Error('เฉพาะผู้ดูแลระบบ');var P=a.p_places||[];if(P.length>10)throw new Error('สถานที่ไม่ถูกต้อง (ไม่เกิน 10 แห่ง)');
    var out=P.map(function(z){var nm=String(z.name||'').trim();if(!nm)throw new Error('ใส่ชื่อสถานที่');if(typeof z.lat!=='number'||typeof z.lng!=='number'||Math.abs(z.lat)>90||Math.abs(z.lng)>180)throw new Error('พิกัดของ '+nm+' ไม่ถูกต้อง');if(!(z.r>=20&&z.r<=5000))throw new Error('รัศมีของ '+nm+' ต้องอยู่ระหว่าง 20–5000 ม.');return {name:nm.slice(0,60),lat:+z.lat.toFixed(6),lng:+z.lng.toFixed(6),r:Math.round(z.r),place:String(z.place||'').slice(0,200)};});

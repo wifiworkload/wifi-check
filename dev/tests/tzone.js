@@ -53,7 +53,7 @@ ok(await myOpen(p)===1,'checked in');
 await ctx.setGeolocation(OUT);
 await p.click('#main [data-act=checkout]');await settle(p);
 t=await p.textContent('#mLoc');
-ok(t.includes('อยู่นอกเขตลงเวลา')&&/ห่างประมาณ \d+ ม/.test(t)&&t.includes('รัศมี 200'),'check-out outside: says outside + distance ('+(t.match(/ห่างประมาณ \d+/)||[''])[0]+')');
+ok(t.includes('อยู่นอกเขตลงเวลา')&&t.includes('ต้องอยู่ที่ ')&&!/ห่าง|รัศมี|\d+ ม\./.test(t),'check-out outside: says outside + place name, no radius/distance for staff ('+t.replace(/\s+/g,' ').slice(0,90)+')');
 ok(await okBtn(p),'check-out outside: confirm disabled');
 await p.click('#modal [data-act="modal-ok"]',{force:true}).catch(()=>{});await p.waitForTimeout(300);
 ok(await myOpen(p)===1,'check-out outside: not checked out');

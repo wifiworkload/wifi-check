@@ -34,6 +34,8 @@ function zoneModalHtml(g){
   var h=zoneHit(g),pl='';
   if(geoAdm())pl=(g.place?'<span class="locp">'+esc(g.place)+'</span>':'<span class="tnum">'+geoCoords(g)+'</span>')+' <span class="muted small tnum">±'+g.acc+' ม.</span><br>';
   if(h.ok)return pl+'<span class="chip zin">อยู่ในเขตลงเวลา</span> <span class="small">'+esc(h.name)+'</span>';
+  /* พนักงานเห็นแค่ชื่อสถานที่ ไม่เห็นรัศมี/ระยะห่าง · ผู้ดูแลเห็นครบ */
+  if(!geoAdm())return pl+'<span class="chip off">อยู่นอกเขตลงเวลา</span><br><span class="small"><b>ต้องอยู่ที่ '+esc(h.name)+' จึงจะลงเวลาได้</b></span>'+zoneRetry();
   return pl+'<span class="chip off">อยู่นอกเขตลงเวลา</span><br><span class="small"><b>ต้องอยู่ในเขต '+esc(h.name)+' (รัศมี '+h.r+' ม.) จึงจะลงเวลาได้</b></span><br><span class="muted small tnum">ตอนนี้ห่างประมาณ '+h.dist+' ม.</span>'+zoneRetry();
 }
 function zoneBlocked(){var g=geo;return !g||g.status!=='ok'||!zoneHit(g).ok;}

@@ -1067,7 +1067,11 @@
 " กะที่ลงเวลาไปแล้ว": " shifts already checked in",
 "\">ยกเลิก</button>": "\">Cancel</button>",
 "<span class=\"chip mute\">ลงเวลาแล้ว</span>": "<span class=\"chip mute\">Checked in</span>",
+"<span class=\"chip off\">อยู่นอกเขตลงเวลา</span><br><span class=\"small\"><b>ต้องอยู่ที่ ": "<span class=\"chip off\">Outside the check-in zone</span><br><span class=\"small\"><b>You must be at ",
+" จึงจะลงเวลาได้</b></span>": " to check in/out</b></span>",
 "__data__": {
+"อยู่นอกเขตลงเวลา ต้องอยู่ที่ ": "Outside the check-in zone. You must be at ",
+" จึงจะลงเวลาได้": " to check in/out",
 "กะ 08.30 → ": "Shift 08.30 → ",
 "กะ 10.00 → ": "Shift 10.00 → ",
 "กะ 18.00 → ": "Shift 18.00 → ",
