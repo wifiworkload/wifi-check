@@ -31,7 +31,7 @@ dev/                                            ← ต้นฉบับ + เ�
   supabase/                    SQL ที่เคยใช้ + Edge Function admin-users
 ```
 
-ลำดับ build: ดูใน `build_all.sh` (patch_detail → … → patch_order → patch_profile → … → patch_ui2 → patch_leaveq → patch_gear → patch_avatar → patch_stats → patch_fx → patch_r4 → patch_geotest → patch_mysched → patch_demo → patch_admgrid → patch_workhrs → patch_dsum → patch_rotafix → patch_homefit → patch_xlgrid → patch_zone → build_prod → patch_skel → patch_sw → patch_bell → i18n → make_preview)
+ลำดับ build: ดูใน `build_all.sh` (patch_detail → … → patch_order → patch_profile → … → patch_ui2 → patch_leaveq → patch_gear → patch_avatar → patch_stats → patch_fx → patch_r4 → patch_geotest → patch_mysched → patch_demo → patch_admgrid → patch_workhrs → patch_dsum → patch_rotafix → patch_homefit → patch_xlgrid → patch_zone → patch_shtime → build_prod → patch_skel → patch_sw → patch_bell → i18n → make_preview)
 (`patch_detail.py` สร้าง `app_src.html` ใหม่จาก `app_src_before_detail.html` ทุกครั้ง)
 
 ## ขั้นตอนทำงาน
@@ -62,7 +62,8 @@ dev/                                            ← ต้นฉบับ + เ�
   ประวัติการหมุนเก็บในตาราง `rota_periods` — `set_rotation` ไม่แก้ `profiles.shift_id`
   **ล็อกกะ** (`rota_periods.fixed` = กะที่ล็อก): คนที่อยู่กะที่ล็อกในสัปดาห์เริ่ม อยู่กะนั้นตลอดช่วง คนที่เหลือหมุนเฉพาะกะที่ไม่ล็อกตามลำดับเดิม (เช่นคนใหม่อยู่กะกลางวันก่อน) · เลิกล็อก = ตั้งการหมุนกะใหม่โดยไม่ติ๊ก
 - **ทีม B**: 2 คนทำวันเดียวกัน ศ.–จ. (4 วัน) สลับ ศ.–อา. (3 วัน) กะ 07.00–19.00 / 19.00–07.00 สลับกลางวัน–กลางคืนทุก 2 สัปดาห์ (ตาราง `rota_b`) ผู้ดูแลเลือกคนเริ่มเองในหน้าตั้งค่า
-  **ล็อกกะ** (`rota_b.fixed`): ไม่สลับกลางวัน–กลางคืน คน b_day อยู่ 07.00–19.00 ตลอด
+  **ล็อกกะ** (`rota_b.fixed`): ไม่สลับกลางวัน–กลางคืน คน b_day อยู่กะกลางวันตลอด
+  **เปลี่ยนเวลากะทีม B** (`prod/p_shtime.js`, `patch_shtime.py`, SQL `dev/supabase/shift_times.sql`): ตาราง `shift_times(shift_id, from_date, start_time, end_time)` มีผลตั้งแต่วันที่เลือก (พรุ่งนี้–1 ปี) วันก่อนหน้าใช้เวลาเดิมจากตาราง `shifts` · ฐานข้อมูล `shift_st/shift_et(วันที่,กะ)` → `shift_start/shift_end` (ทุกฟังก์ชันคิดสาย/ออกก่อน/เตือน/demo ใช้ตัวนี้) · ผู้ดูแลตั้งในการ์ดรอบทำงานทีม B (`shbSection`, `admin_set_shift_b`/`admin_del_shift_b` แจ้งเตือนพนักงานทีม B) · เว็บ `shD(s,วันที่)` + `startTs/endTs/shiftLabel(s,d)/crosses(s,d)` ใช้เวลาของวันนั้น · `SHIFTS[i].start/end` = เวลาวันนี้ (`shSync`, ค่าเดิมเก็บ `b0/b1`) · หัวตารางหลายวัน `shLblR` · mock `shT/st/du` · เทสต์ `tshiftb`
 - รหัสผ่าน 8–72 ตัว อักษร ASCII ที่พิมพ์ได้
 - เวลาเป็น Asia/Bangkok ปีแสดงเป็น พ.ศ.
 
@@ -111,5 +112,5 @@ dev/                                            ← ต้นฉบับ + เ�
 - **หน้าลงเวลาพอดีจอ** (`fitRing`, patch_mobile + `patch_homefit.py`): ปุ่มจะเล็กกว่า 250 → โหมด `tight` (เวลาเข้า–ออกงานเป็นแถวเดียว, ซ่อนบรรทัดกฎ, นาฬิกาเล็ก) · ยังไม่พอ (<170) → `tight2` ซ่อนบรรทัดวันที่ + ปุ่มเล็กได้ถึง 128 (ตัวหนังสือในปุ่มเล็กลงตาม) · เทสต์ `thome`, `tmobile` (ล็อกนาฬิกา พ. 23 ธ.ค. 2569 09.00) · `tmob` ล็อกนาฬิกาวันศุกร์ 18 ธ.ค. 2569
 - กระดิ่ง: `renderChrome` สร้างแถบบนใหม่ทั้งแถบ → จำ `scrollTop` ของ `.pop` แล้วใส่คืน (กดอ่านแล้วรายการไม่เด้งขึ้นบน, `patch_bell.py`) · เทสต์ `tbell`
 - ออกจากระบบ = เฉพาะเครื่องนี้ (`signOut({scope:'local'})`) ห้ามใช้ `signOut()` เฉย ๆ เพราะจะตัดทุกเครื่องของบัญชี · `adminFn` เจอ 401 → ต่ออายุแล้วลองใหม่ 1 ครั้ง ไม่ได้ → กลับหน้าล็อกอิน (เทสต์ `tsess`)
-- Migration ที่ใช้ไปแล้ว: fix_function_search_path, add_must_change_pw, team_a_rotation_and_flex_shift, rotation_4_shifts_and_team_b_cycle, admin_attendance_and_multi_day_override, fix_forgot_checkout_and_admin_cancel_leave, drop_profiles_phone, admin_attendance_no_future, check_in_duplicate_message, profile_sort_order, attendance_locations, holidays_and_clear_data, leave_quota_avatar, staff_own_only, no_cover_option, demo_mode, web_push, demo_location, staff_no_location, daily_summary, rota_fixed, staff_theme_geo_perms, zone_remind, sick_backdate, loc_lock (+ schema.sql ตั้งต้น)
+- Migration ที่ใช้ไปแล้ว: fix_function_search_path, add_must_change_pw, team_a_rotation_and_flex_shift, rotation_4_shifts_and_team_b_cycle, admin_attendance_and_multi_day_override, fix_forgot_checkout_and_admin_cancel_leave, drop_profiles_phone, admin_attendance_no_future, check_in_duplicate_message, profile_sort_order, attendance_locations, holidays_and_clear_data, leave_quota_avatar, staff_own_only, no_cover_option, demo_mode, web_push, demo_location, staff_no_location, daily_summary, rota_fixed, staff_theme_geo_perms, zone_remind, sick_backdate, loc_lock, shift_times (+ schema.sql ตั้งต้น)
 - repo เป็นสาธารณะ: ห้ามใส่รหัสผ่านจริง, service key หรือข้อมูลส่วนตัวพนักงานลงไฟล์ใด ๆ

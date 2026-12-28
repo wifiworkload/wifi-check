@@ -23,7 +23,11 @@ function bkk(ts){var f=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Bangkok',
 function addDays(d,n){var x=new Date(d+'T00:00:00Z');x.setUTCDate(x.getUTCDate()+n);return x.toISOString().slice(0,10);}
 function dow(d){return new Date(d+'T00:00:00Z').getUTCDay();}
 var DAYS={A:[1,2,3,4,5],B:[5,6,0,1]};
-function st(d,sid){return Date.parse(d+'T'+SH[sid][1]+':00+07:00');}
+/* เวลากะตามวันที่ (เหมือน shift_st/shift_et ในฐานข้อมูล) */
+function shT(d,sid){var b=null;((typeof db!=='undefined'&&db&&db.shift_times)||[]).forEach(function(r){if(r.shift_id===sid&&r.from_date<=d&&(!b||r.from_date>b.from_date))b=r;});return b;}
+function toM(t){var p=String(t).split(':');return (+p[0])*60+(+p[1]);}
+function st(d,sid){var r=shT(d,sid);return Date.parse(d+'T'+(r?String(r.start_time).slice(0,5):SH[sid][1])+':00+07:00');}
+function du(d,sid){var r=shT(d,sid);if(!r)return SH[sid][2];return ((toM(r.end_time)-toM(r.start_time)+1440)%1440)||1440;}
 function build(){
   var db={tokens:{},profiles:[],settings:[{id:1,open_before:30,late_after:30,q_vac:10,q_per:3,q_sick:30,allow_avatar:false,allow_name:false,show_cover:true,allow_theme:false,geo_required:true,demo_on:false,demo_from:null,demo_to:null,zone_on:false,zone_places:[],zone_rules:{A1:[1,2,3,4,5],A2:[1,2,3,4,5],B1:[1,5]},rem_in:true,rem_out:true}],overrides:[],attendance:[],leaves:[],notifications:[],reads:[],pw:{}};
   P.forEach(function(p,i){db.profiles.push({id:p[0],username:p[1],name:p[2],role:p[3],team:p[4],shift_id:p[5],phone:'',active:true,can_work:false,notify:true,must_change_pw:p[1]==='somchai',created_at:new Date(1e12+i).toISOString()});db.pw[p[1]]=[p[0],p[1]==='admin'?'Admin@2026':'Temp1234!'];});
@@ -75,7 +79,7 @@ var db=build();
 db.holidays=[['2026-12-05','วันพ่อแห่งชาติ'],['2026-12-07','ชดเชยวันพ่อแห่งชาติ'],['2026-12-10','วันรัฐธรรมนูญ'],['2026-12-31','วันสิ้นปี'],['2027-01-01','วันขึ้นปีใหม่'],['2027-02-22','ชดเชยวันมาฆบูชา']].map(function(h){return {d:h[0],name:h[1]};});db.holidays.forEach(function(h){HOLS[h.d]=h.name;});window.__mockdb=db;
 // หน้าตัวอย่าง: จำลองตำแหน่งเครื่อง (ไม่ขอสิทธิ์จริง ไม่ส่งข้อมูลออกนอกเครื่อง)
 window.__geoMock={geo:{getCurrentPosition:function(ok){setTimeout(function(){ok({coords:{latitude:13.74661,longitude:100.53928,accuracy:15}});},400);}},place:'อาคารสำนักงานตัวอย่าง, ถนนเพลินจิต, แขวงลุมพินี, เขตปทุมวัน, กรุงเทพมหานคร'};
-function rowsOf(t){return {profiles:db.profiles,leave_quota:(db.lq||(db.lq=[])).filter(function(r){return session&&(session.role==='admin'||r.emp===session.uid);}),leave_quota_log:(db.lql||(db.lql=[])).filter(function(r){return session&&(session.role==='admin'||r.emp===session.uid);}),settings:db.settings,overrides:db.overrides,attendance:db.attendance,holidays:db.holidays||(db.holidays=[]),attendance_locations:(db.locs||(db.locs=[])).filter(function(l){return session&&session.role==='admin';}),leaves:db.leaves,notifications:db.notifications,notification_reads:db.reads,rota_periods:db.rota,rota_b:db.rota_b}[t];}
+function rowsOf(t){return {profiles:db.profiles,leave_quota:(db.lq||(db.lq=[])).filter(function(r){return session&&(session.role==='admin'||r.emp===session.uid);}),leave_quota_log:(db.lql||(db.lql=[])).filter(function(r){return session&&(session.role==='admin'||r.emp===session.uid);}),settings:db.settings,overrides:db.overrides,attendance:db.attendance,holidays:db.holidays||(db.holidays=[]),shift_times:db.shift_times||(db.shift_times=[]),attendance_locations:(db.locs||(db.locs=[])).filter(function(l){return session&&session.role==='admin';}),leaves:db.leaves,notifications:db.notifications,notification_reads:db.reads,rota_periods:db.rota,rota_b:db.rota_b}[t];}
 var session=null;window.__calls=[];
 function Q(t){this.t=t;this.f=[];this.op='select';}
 Q.prototype.select=function(){this.sel=true;return this;};
@@ -111,7 +115,7 @@ function sumData(d){
       else if(db.leaves.some(function(l){return l.emp===w&&l.status==='approved'&&l.from_date<=d&&d<=l.to_date;}))k='leave';
       else k='miss';
       var s=st(d,sid);
-      rows.push({name:e.name,shift:sid,start:sumHm(s),end:sumHm(s+SH[sid][2]*6e4),k:k,cover:!!ov,late:a&&a.late_flag?a.late_min:0,early:a&&a.early_flag?a.early_min:0,
+      rows.push({name:e.name,shift:sid,start:sumHm(s),end:sumHm(s+du(d,sid)*6e4),k:k,cover:!!ov,late:a&&a.late_flag?a.late_min:0,early:a&&a.early_flag?a.early_min:0,
         cin:a?sumHm(Date.parse(a.check_in)):null,cout:a&&a.check_out?sumHm(Date.parse(a.check_out)):null,noout:!!a&&!a.check_out});
     });
     var lv=db.leaves.filter(function(l){var p=db.profiles.find(function(x){return x.id===l.emp;});return l.status==='approved'&&l.from_date<=d&&d<=l.to_date&&p&&p.team===t&&p.role==='staff';})
@@ -189,15 +193,27 @@ var RPC={
      rm(db.overrides,ov);rm(db.leaves,lv);rm(db.notifications,nt);if(db.rota)rm(db.rota,rp);if(db.rota_b)rm(db.rota_b,rb);if(typeof ROTA!=='undefined')rm(ROTA,rp);if(typeof ROTB!=='undefined')rm(ROTB,rb);}
    return {attendance:att.length,overrides:ov.length,leaves:lv.length,notifications:nt.length,rota:rp.length+rb.length};},
  server_now:function(){return new Date().toISOString();},
+ admin_set_shift_b:function(a){if(session.role!=='admin')throw new Error('เฉพาะผู้ดูแลระบบ');var t=bkk(Date.now());
+   if(!a.p_from||!a.p_day_s||!a.p_day_e||!a.p_night_s||!a.p_night_e)throw new Error('กรอกเวลาให้ครบ');
+   if(a.p_from<=t)throw new Error('เลือกวันเริ่มตั้งแต่พรุ่งนี้เป็นต้นไป');if(Date.parse(a.p_from)>Date.parse(t)+366*864e5)throw new Error('เลือกวันเริ่มได้ไม่เกิน 1 ปี');
+   var ln=function(x,y){return (toM(y)-toM(x)+1440)%1440;},dm=ln(a.p_day_s,a.p_day_e),nm=ln(a.p_night_s,a.p_night_e);if(dm<60||dm>960||nm<60||nm>960)throw new Error('กะหนึ่งต้องยาว 1–16 ชั่วโมง');
+   db.shift_times=(db.shift_times||[]).filter(function(r){return !(r.from_date===a.p_from&&(r.shift_id==='B1'||r.shift_id==='B2'));});
+   db.shift_times.push({shift_id:'B1',from_date:a.p_from,start_time:a.p_day_s+':00',end_time:a.p_day_e+':00'},{shift_id:'B2',from_date:a.p_from,start_time:a.p_night_s+':00',end_time:a.p_night_e+':00'});
+   var ids=db.profiles.filter(function(p){return p.team==='B'&&p.role==='staff'&&p.active!==false;}).map(function(p){return p.id;}),dot=function(x){return x.replace(':','.');},p=a.p_from.split('-');
+   if(ids.length)db.notifications.push({id:uuid(),ts:new Date().toISOString(),to_ids:ids,title:'เปลี่ยนเวลากะทีม B',body:'ตั้งแต่ '+p[2]+'/'+p[1]+'/'+(+p[0]+543)+' กะกลางวัน '+dot(a.p_day_s)+'–'+dot(a.p_day_e)+' · กะกลางคืน '+dot(a.p_night_s)+'–'+dot(a.p_night_e),kind:''});return null;},
+ admin_del_shift_b:function(a){if(session.role!=='admin')throw new Error('เฉพาะผู้ดูแลระบบ');if(!a.p_from||a.p_from<=bkk(Date.now()))throw new Error('ยกเลิกได้เฉพาะที่ยังไม่ถึงวันเริ่ม');
+   var n0=(db.shift_times||[]).length;db.shift_times=(db.shift_times||[]).filter(function(r){return !(r.from_date===a.p_from&&(r.shift_id==='B1'||r.shift_id==='B2'));});if(db.shift_times.length===n0)throw new Error('ไม่พบการเปลี่ยนเวลานี้');
+   var ids=db.profiles.filter(function(p){return p.team==='B'&&p.role==='staff'&&p.active!==false;}).map(function(p){return p.id;}),p=a.p_from.split('-');
+   if(ids.length)db.notifications.push({id:uuid(),ts:new Date().toISOString(),to_ids:ids,title:'ยกเลิกการเปลี่ยนเวลากะทีม B',body:'ที่จะเริ่ม '+p[2]+'/'+p[1]+'/'+(+p[0]+543)+' · ใช้เวลาเดิมต่อ',kind:''});return null;},
  check_in:function(a){var me=db.profiles.find(function(p){return p.id===session.uid;});zoneChkM(a.p_date,a.p_shift,a);
    var ov=db.overrides.find(function(o){return o.work_date===a.p_date&&o.shift_id===a.p_shift;});
    var who=ov?ov.cover:regOf(db,a.p_date,a.p_shift);
    if(who!==me.id)throw new Error('คุณไม่ได้อยู่ในกะนี้');
-   if(db.attendance.some(function(x){return x.emp===me.id&&!x.check_out&&st(x.work_date,x.shift_id)+SH[x.shift_id][2]*6e4+12*36e5>Date.now();}))throw new Error('ยังมีกะที่ไม่ได้ออกงาน');
+   if(db.attendance.some(function(x){return x.emp===me.id&&!x.check_out&&st(x.work_date,x.shift_id)+du(x.work_date,x.shift_id)*6e4+12*36e5>Date.now();}))throw new Error('ยังมีกะที่ไม่ได้ออกงาน');
    var s=st(a.p_date,a.p_shift),late=Math.floor((Date.now()-s)/6e4);
    var r={id:uuid(),emp:me.id,work_date:a.p_date,shift_id:a.p_shift,check_in:new Date().toISOString(),check_out:null,late_min:Math.max(0,late),late_flag:late>db.settings[0].late_after,early_min:0,early_flag:false,is_cover:!!ov};
    db.attendance.push(r);locPutM(r.id,'in',me.id,a);if(r.late_flag)db.notifications.push({id:uuid(),ts:new Date().toISOString(),to_ids:[],title:'เข้างานสาย',body:'สาย',kind:'warn'});else{var hm=function(t){return new Date(t+252e5).toISOString().slice(11,16).replace(':','.');};db.notifications.push({id:uuid(),ts:new Date().toISOString(),to_ids:[],title:'ลงเวลาเข้างาน',body:me.name+' เข้างานเวลา '+hm(Date.now())+' · กะ '+hm(s)+' · '+a.p_date.slice(8,10)+'/'+a.p_date.slice(5,7),kind:''});}return r;},
- check_out:function(a){var r=db.attendance.find(function(x){return x.id===a.p_id;});zoneChkM(r.work_date,r.shift_id,a);r.check_out=new Date().toISOString();locPutM(r.id,'out',r.emp,a);var e=st(r.work_date,r.shift_id)+SH[r.shift_id][2]*6e4,early=Math.floor((e-Date.now())/6e4);r.early_min=Math.max(0,early);r.early_flag=early>0;var me=db.profiles.find(function(p){return p.id===r.emp;})||{},hm=function(t){return new Date(t+252e5).toISOString().slice(11,16).replace(':','.');};if(r.early_flag)db.notifications.push({id:uuid(),ts:new Date().toISOString(),to_ids:[],title:'ออกงานก่อนเวลา',body:'ออกก่อน',kind:'warn'});else db.notifications.push({id:uuid(),ts:new Date().toISOString(),to_ids:[],title:'ลงเวลาออกงาน',body:me.name+' ออกงานเวลา '+hm(Date.now())+' · กะ '+hm(st(r.work_date,r.shift_id))+' · '+r.work_date.slice(8,10)+'/'+r.work_date.slice(5,7),kind:''});return r;},
+ check_out:function(a){var r=db.attendance.find(function(x){return x.id===a.p_id;});zoneChkM(r.work_date,r.shift_id,a);r.check_out=new Date().toISOString();locPutM(r.id,'out',r.emp,a);var e=st(r.work_date,r.shift_id)+du(r.work_date,r.shift_id)*6e4,early=Math.floor((e-Date.now())/6e4);r.early_min=Math.max(0,early);r.early_flag=early>0;var me=db.profiles.find(function(p){return p.id===r.emp;})||{},hm=function(t){return new Date(t+252e5).toISOString().slice(11,16).replace(':','.');};if(r.early_flag)db.notifications.push({id:uuid(),ts:new Date().toISOString(),to_ids:[],title:'ออกงานก่อนเวลา',body:'ออกก่อน',kind:'warn'});else db.notifications.push({id:uuid(),ts:new Date().toISOString(),to_ids:[],title:'ลงเวลาออกงาน',body:me.name+' ออกงานเวลา '+hm(Date.now())+' · กะ '+hm(st(r.work_date,r.shift_id))+' · '+r.work_date.slice(8,10)+'/'+r.work_date.slice(5,7),kind:''});return r;},
  set_override_days:function(a){var done=0,sk=[];var nm=function(id){var q=db.profiles.find(function(p){return p.id===id;});return q?q.name:'';};
    var shiftOnM=function(id,d){var ks=Object.keys(SH);for(var i=0;i<ks.length;i++){if(ks[i]!=='A5'&&teamWorks(SH[ks[i]][0],d)&&regOf(db,d,ks[i])===id)return ks[i];}return null;};
    var up=function(o){db.overrides=db.overrides.filter(function(x){return !(x.work_date===o.work_date&&x.shift_id===o.shift_id);});db.overrides.push(o);};
@@ -210,7 +226,7 @@ var RPC={
      done++;});
    return {done:done,skipped:sk};},
  admin_attendance:function(a){db.attendance=db.attendance.filter(function(x){return !(x.work_date===a.p_date&&x.shift_id===a.p_shift);});if(!a.p_in)return null;
-   var s=st(a.p_date,a.p_shift),en=s+SH[a.p_shift][2]*6e4,li=Math.floor((Date.parse(a.p_in)-s)/6e4),eo=a.p_out?Math.floor((en-Date.parse(a.p_out))/6e4):0;
+   var s=st(a.p_date,a.p_shift),en=s+du(a.p_date,a.p_shift)*6e4,li=Math.floor((Date.parse(a.p_in)-s)/6e4),eo=a.p_out?Math.floor((en-Date.parse(a.p_out))/6e4):0;
    db.attendance.push({id:uuid(),emp:a.p_emp,work_date:a.p_date,shift_id:a.p_shift,check_in:a.p_in,check_out:a.p_out,late_min:Math.max(0,li),late_flag:li>db.settings[0].late_after,early_min:Math.max(0,eo),early_flag:eo>0,is_cover:db.overrides.some(function(o){return o.work_date===a.p_date&&o.shift_id===a.p_shift;}),by_admin:session.uid,admin_note:a.p_note||''});return null;},
  set_rotation:function(a){var wk=monday(a.p_week||bkk(Date.now()));db.rota=ROTA=db.rota.filter(function(r){return r.week_from<wk;});if(!a.p_week){db.rota.push({week_from:wk,active:false,cyc:4,a2:null,a3:null,a4:null,a1:null});return null;}if((a.p_fixed||[]).some(function(f){return !a['p_'+f.toLowerCase()];}))throw new Error('กะที่ล็อกต้องมีคนอยู่');db.rota.push({week_from:wk,active:true,cyc:4,a2:a.p_a2,a3:a.p_a3,a4:a.p_a4,a1:a.p_a1,fixed:a.p_fixed||[]});return null;},
  set_rotation_b:function(a){if(dow(a.p_start)!==5)throw new Error('วันเริ่มรอบต้องเป็นวันศุกร์');db.rota_b=ROTB=db.rota_b.filter(function(r){return r.start_date<a.p_start;});db.rota_b.push({start_date:a.p_start,active:true,b_day:a.p_day,b_night:a.p_night,fixed:!!a.p_fixed});return null;},

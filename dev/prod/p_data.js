@@ -64,6 +64,8 @@ async function loadAll(){
   // ตำแหน่งตอนเข้า/ออกงาน: เห็นเฉพาะของตัวเอง (ผู้ดูแลเห็นทุกคน) · ถ้าโหลดไม่ได้ก็ใช้งานส่วนอื่นต่อได้
   // วันหยุดราชการ/นักขัตฤกษ์ (ทีม A ไม่ทำงาน) · โหลดไม่ได้ก็ใช้งานส่วนอื่นต่อได้
   var hq=null;try{hq=await sb.from('holidays').select('*').order('d');}catch(e){hq=null;}
+  // เวลากะที่เปลี่ยนตามวันที่ (ทีม B) · โหลดไม่ได้ก็ใช้เวลาเดิม
+  var tq=null;try{tq=await sb.from('shift_times').select('*').order('from_date');}catch(e){tq=null;}
   // สิทธิ์วันลารายคน + ประวัติการปรับ (เห็นของตัวเอง · ผู้ดูแลเห็นทุกคน) · โหลดไม่ได้ก็ใช้ค่าตั้งต้น
   var qq=null,ql=null;try{qq=await sb.from('leave_quota').select('*');ql=await sb.from('leave_quota_log').select('*').order('at',{ascending:false}).limit(300);}catch(e){}
   var lq=null;try{lq=await sb.from('attendance_locations').select('*').gte('created_at',since+'T00:00:00+07:00');}catch(e){lq=null;}
@@ -83,7 +85,8 @@ async function loadAll(){
   (qq&&!qq.error?qq.data||[]:[]).forEach(function(r){S.quota[r.emp+'|'+r.yr+'|'+r.type]=r.days;});
   S.quotaLog=(ql&&!ql.error?ql.data||[]:[]).map(function(r){return {emp:r.emp,yr:r.yr,type:r.type,old:r.old_days,nw:r.new_days,note:r.note||'',by:r.by_id,ts:Date.parse(r.at)};});
   (hq&&!hq.error?hq.data||[]:[]).forEach(function(h){S.holidays[h.d]=h.name;});
-  state=S;
+  S.shiftTimes=(tq&&!tq.error?tq.data||[]:[]).map(function(r){return {shift:r.shift_id,from:r.from_date,start:String(r.start_time).slice(0,5),end:String(r.end_time).slice(0,5)};});
+  state=S;shSync();
   if(me){var fresh=emp(me.id);if(fresh)me=fresh;}
   loaded=true;
 }

@@ -31,7 +31,7 @@ const fp=await dl.path();const buf=require('fs').readFileSync(fp);const txt=buf.
 ok(/^wifi-check-backup-2026-12-01-\d{4}\.xlsx$/.test(dl.suggestedFilename()),'backup file name ('+dl.suggestedFilename()+')');
 const wb=buf.toString('utf8');
 ok(['บัญชีผู้ใช้','ลงเวลา','การลา','สิทธิ์วันลา','วันหยุด','แจ้งเตือน'].every(n=>wb.includes('name="'+n+'"')),'backup has a sheet per category');
-ok(txt.includes('xl/worksheets/sheet12.xml'),'12 sheets');
+ok(txt.includes('xl/worksheets/sheet13.xml'),'13 sheets');
 ok(!wb.includes('>avatar<')&&!wb.includes('>prefs<')&&wb.includes('>emp_name<'),'no photos/prefs columns · employee names added next to ids');
 await p.waitForTimeout(200);ok((await p.textContent('#bkCard')).includes('ดาวน์โหลดแล้ว'),'backup done message');
 await p.click('#main section.spop.open .spx');
