@@ -5335,12 +5335,19 @@ function shbSection(){
     _tx('<p class="muted small">ก่อนวันเริ่มยังใช้เวลาเดิม ประวัติการลงเวลาเดิมไม่เปลี่ยน · การหมุนกะและคนในกะเหมือนเดิม · พนักงานทีม B จะได้รับแจ้งเตือน</p>')+
     _tx('<div class="err" id="shbErr" role="alert"></div><div class="row"><button class="btn" data-act="shb-save">บันทึกเวลากะ</button><button class="btn sec" data-act="shb-cancel">ยกเลิก</button></div></div>');
 }
+/* วาดใหม่โดยไม่เด้งขึ้นบน: จำตำแหน่งเลื่อนของป๊อปอัป + หน้า แล้วใส่คืน */
+function shbKeep(fn){var sc=document.querySelector('#main section.spop.open'),top=sc?sc.scrollTop:0,wy=window.scrollY;var r=fn();
+  var back=function(){var s2=document.querySelector('#main section.spop.open');if(s2)s2.scrollTop=top;if(Math.abs(window.scrollY-wy)>1)window.scrollTo(0,wy);};back();
+  if(r&&r.then)r.then(back,back);return r;}
+/* ปุ่มเวลาสำเร็จรูป: ใส่ค่าในช่องเลย ไม่ต้องวาดการ์ดใหม่ */
+function shbFill(){var u=shbUi;[['shbDs',u.ds],['shbDe',u.de],['shbNs',u.ns],['shbNe',u.ne]].forEach(function(x){var e=$(x[0]);if(e&&e!==document.activeElement)e.value=x[1];});
+  document.querySelectorAll('[data-act=shb-pre]').forEach(function(b){var v=b.getAttribute('data-v'),on=u.ds===v&&u.de===hmAdd(v,720)&&u.ns===u.de&&u.ne===v;b.classList.toggle('on',on);b.setAttribute('aria-pressed',String(on));});shbSum();}
 function shbOpen(){
   var f=shbFuture()[0],B1=shiftById('B1'),B2=shiftById('B2');
   var a=f&&f.B1?f.B1:B1,b=f&&f.B2?f.B2:B2;
   shbUi={edit:true,ds:a.start,de:a.end,ns:b.start,ne:b.end,msg:''};
   if(f)dv.shbFrom=f.from;else delete dv.shbFrom;
-  renderView();
+  shbKeep(renderView);
 }
 function shbCheck(){
   var u=shbUi,t=bkk(now()).date,f=getDv('shbFrom',shbDefFrom());
@@ -5374,18 +5381,22 @@ function shbSum(){var s=$('shbSum'),u=shbUi;if(s&&u.ds&&u.de&&u.ns&&u.ne)s.textC
 document.addEventListener('click',function(e){
   var b=e.target&&e.target.closest&&e.target.closest('[data-act]');if(!b)return;var a=b.getAttribute('data-act');
   if(a==='shb-edit')shbOpen();
-  else if(a==='shb-cancel'){shbUi={edit:false,msg:''};renderView();}
-  else if(a==='shb-save')shbSave();
-  else if(a==='shb-del')shbDel(b.getAttribute('data-id'));
-  else if(a==='shb-pre'){var v=b.getAttribute('data-v'),z=hmAdd(v,720);shbUi.ds=v;shbUi.de=z;shbUi.ns=z;shbUi.ne=v;renderView();}
+  else if(a==='shb-cancel'){shbUi={edit:false,msg:''};shbKeep(renderView);}
+  else if(a==='shb-save')shbKeep(shbSave);
+  else if(a==='shb-del')shbKeep(function(){return shbDel(b.getAttribute('data-id'));});
+  else if(a==='shb-pre'){var v=b.getAttribute('data-v'),z=hmAdd(v,720);shbUi.ds=v;shbUi.de=z;shbUi.ns=z;shbUi.ne=v;shbFill();}
 });
+/* เลือกวันเริ่มใช้จากปฏิทิน: หน้าวาดใหม่ → คงตำแหน่งเลื่อน */
+document.addEventListener('click',function(e){var b=e.target&&e.target.closest&&e.target.closest('[data-act=dp-pick]');if(!b||!dp||dp.id!=='shbFrom')return;
+  var sc=document.querySelector('#main section.spop.open'),top=sc?sc.scrollTop:0,wy=window.scrollY;
+  setTimeout(function(){var s2=document.querySelector('#main section.spop.open');if(s2)s2.scrollTop=top;if(Math.abs(window.scrollY-wy)>1)window.scrollTo(0,wy);},0);},true);
 document.addEventListener('input',function(e){
   var id=e.target&&e.target.id;if(!/^shb[DN][se]$/.test(id||''))return;var v=e.target.value,u=shbUi;if(!/^\d\d:\d\d$/.test(v))return;
   if(id==='shbDs'){var old=u.ds;u.ds=v;if(old&&u.de===hmAdd(old,720)){u.de=hmAdd(v,720);var x=$('shbDe');if(x)x.value=u.de;}
     if(u.ns===hmAdd(old,720)||u.ns===''){u.ns=u.de;var y=$('shbNs');if(y)y.value=u.ns;}if(u.ne===old){u.ne=v;var z=$('shbNe');if(z)z.value=v;}}
   else if(id==='shbDe'){var o2=u.de;u.de=v;if(u.ns===o2){u.ns=v;var y2=$('shbNs');if(y2)y2.value=v;}}
   else if(id==='shbNs')u.ns=v;else u.ne=v;
-  shbSum();
+  shbFill();
 });
 /* ---------- leave ---------- */
 function leaveSlots(l){

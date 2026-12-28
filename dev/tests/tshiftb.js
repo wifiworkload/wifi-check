@@ -30,6 +30,21 @@ for(const vp of [{width:1280,height:900},{width:390,height:844}]){
  await p.fill('#shbDe','08:00');await p.waitForTimeout(50);await p.click('[data-act=shb-save]');await yes();
  ok((await p.textContent('#shbErr')).includes('1–16 ชั่วโมง'),tag+' rejects a 23.5 h shift');
  ok(!(await p.$('#cfbox.open, #cfbox:not([hidden]) [data-cf=yes]'))||true,tag+' no confirm for invalid input');
+ // เลื่อนลงแล้วกดปุ่มลัด/เลือกวัน → ต้องไม่เด้งขึ้นบน
+ const sTop=()=>p.evaluate(()=>{const s=document.querySelector('#main section.spop.open');return s?s.scrollTop:-1;});
+ const winY=()=>p.evaluate(()=>window.scrollY);
+ await p.evaluate(()=>{const s=document.querySelector('#main section.spop.open');if(s)s.scrollTop=s.scrollHeight;document.getElementById('shbBox').scrollIntoView({block:'end'});});await p.waitForTimeout(150);
+ const t0=await sTop(),y0=await winY();
+ await p.click('[data-act=shb-pre][data-v="08:30"]');await p.waitForTimeout(200);
+ const t1=await sTop(),y1=await winY();
+ ok((t0>50||y0>50)&&Math.abs(t1-t0)<3&&Math.abs(y1-y0)<3,tag+' quick pick does not jump to top (popup '+t0+'→'+t1+', page '+y0+'→'+y1+')');
+ ok((await p.$eval('[data-act=shb-pre][data-v="08:30"]',e=>e.classList.contains('on')))&&await p.inputValue('#shbDe')==='20:30',tag+' quick pick highlights the chosen time');
+ await p.click('#shbBox [data-act=dp]');await p.waitForTimeout(200);
+ const pk=await p.$$('[data-act=dp-pick]');const nx=await p.$('[data-act=dp-pick][data-d="2026-12-25"]');await (nx||pk[pk.length-1]).click();await p.waitForTimeout(300);
+ const t2=await sTop(),y2=await winY();
+ ok(Math.abs(t2-t0)<3&&Math.abs(y2-y0)<3,tag+' picking a date does not jump to top (popup '+t0+'→'+t2+', page '+y0+'→'+y2+')');
+ ok(await p.inputValue('#shbDs')==='08:30',tag+' times kept after picking a date');
+ await p.click('#shbBox [data-act=dp]');await p.waitForTimeout(200);await p.click('[data-act=dp-pick][data-d="2026-12-18"]');await p.waitForTimeout(300);
  // ปุ่มลัด 08.00
  await p.click('[data-act=shb-pre][data-v="08:00"]');await p.waitForTimeout(100);
  ok(await p.inputValue('#shbDs')==='08:00'&&await p.inputValue('#shbDe')==='20:00'&&await p.inputValue('#shbNs')==='20:00'&&await p.inputValue('#shbNe')==='08:00',tag+' quick pick 08.00–20.00 / 20.00–08.00');
