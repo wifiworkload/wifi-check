@@ -27,6 +27,10 @@ css="""
 .zday.on{background:var(--brand);border-color:var(--brand);color:#fff;font-weight:600}
 .zday:focus-visible{outline:2px solid var(--brand);outline-offset:2px}
 #remCard .remh{margin:-2px 0 6px}
+#remCard .remts{display:flex;flex-wrap:wrap;gap:8px 14px;margin:0 0 12px}
+#remCard .remt{display:flex;flex-direction:column;gap:4px;font-size:.86rem;flex:1 1 150px;min-width:0}
+#remCard .remt select{width:100%}
+#remCard .remt select:disabled{opacity:.5}
 """
 rep('#dpbox .overlay{z-index:50}','#dpbox .overlay{z-index:50}'+css)
 open(S+'app_src.html','w',encoding='utf-8').write(s);print('zone patch ok')

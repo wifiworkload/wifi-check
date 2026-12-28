@@ -66,7 +66,10 @@ var RPC={
    var out=P.map(function(z){var nm=String(z.name||'').trim();if(!nm)throw new Error('ใส่ชื่อสถานที่');if(typeof z.lat!=='number'||typeof z.lng!=='number'||Math.abs(z.lat)>90||Math.abs(z.lng)>180)throw new Error('พิกัดของ '+nm+' ไม่ถูกต้อง');if(!(z.r>=20&&z.r<=5000))throw new Error('รัศมีของ '+nm+' ต้องอยู่ระหว่าง 20–5000 ม.');return {name:nm.slice(0,60),lat:+z.lat.toFixed(6),lng:+z.lng.toFixed(6),r:Math.round(z.r),place:String(z.place||'').slice(0,200)};});
    if(a.p_on&&!out.length)throw new Error('เพิ่มสถานที่อย่างน้อย 1 แห่งก่อนเปิดใช้');var R={};Object.keys(a.p_rules||{}).forEach(function(k){var v=a.p_rules[k];if(v&&v.length)R[k]=v.filter(function(x,i){return v.indexOf(x)===i;}).sort();});
    var s0=db.settings[0];s0.zone_on=!!a.p_on;s0.zone_places=out;s0.zone_rules=R;return null;},
- admin_set_remind:function(a){if(session.role!=='admin')throw new Error('เฉพาะผู้ดูแลระบบ');db.settings[0].rem_in=!!a.p_in;db.settings[0].rem_out=!!a.p_out;return null;},
+ admin_set_remind:function(a){if(session.role!=='admin')throw new Error('เฉพาะผู้ดูแลระบบ');db.settings[0].rem_in=!!a.p_in;db.settings[0].rem_out=!!a.p_out;var s0=db.settings[0],ob=s0.open_before==null?30:s0.open_before;
+   if(a.p_in_before!=null&&(a.p_in_before<0||a.p_in_before>ob))throw new Error('เตือนก่อนเข้างานได้ 0–'+ob+' นาที (เวลาที่เปิดให้ลงเวลา)');
+   if(a.p_out_before!=null&&(a.p_out_before<0||a.p_out_before>60))throw new Error('เวลาเตือนก่อนเลิกงานต้องอยู่ระหว่าง 0–60 นาที');
+   ['in_before','in_after','out_before','out_after'].forEach(function(k){if(a['p_'+k]!=null)s0['rem_'+k]=a['p_'+k];});return null;},
  set_my_prefs:function(a){var p=db.profiles.find(function(x){return x.id===session.uid;});if(!p)throw new Error('ยังไม่ได้ล็อกอิน');p.prefs=JSON.parse(JSON.stringify(a.p_prefs||{}));return null;},
  admin_set_quota:function(a){if(session.role!=='admin')throw new Error('เฉพาะผู้ดูแลระบบ');if(!a.p_emps||!a.p_emps.length)throw new Error('เลือกพนักงานอย่างน้อย 1 คน');db.lq=db.lq||[];db.lql=db.lql||[];var s0=db.settings[0],c=0;
    a.p_emps.forEach(function(e){var r=db.lq.find(function(x){return x.emp===e&&x.yr===a.p_yr&&x.type===a.p_type;}),o=r?r.days:s0['q_'+a.p_type],n=Math.max(0,Math.min(366,a.p_mode==='set'?a.p_days:o+a.p_days));

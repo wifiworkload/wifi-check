@@ -5,7 +5,7 @@
    - ผู้ดูแลตั้งที่ Admin tool › กฎ (การ์ด zoneCard): วางพิกัด/ลิงก์ Google Maps แล้วเห็นชื่อสถานที่ทันที
    แจ้งเตือนลงเวลา (settings.rem_in / rem_out · pg_cron remind_tick ส่งเฉพาะพนักงานคนที่อยู่กะ)
    - การ์ด remCard (ผู้ดูแลเปิด/ปิด) · พนักงานปิดของตัวเองที่กระดิ่ง (prefs.remind) */
-var zoneUi={d:null,msg:'',err:'',busy:false},remUi={i:null,o:null,msg:'',err:'',busy:false},zoneLookT={};
+var zoneUi={d:null,msg:'',err:'',busy:false},remUi={i:null,o:null,t:null,msg:'',err:'',busy:false},zoneLookT={};
 var ZONE_DAYS=[1,2,3,4,5,6,0];
 function zoneCfg(){var s=ST();return {on:!!s.zoneOn,places:Array.isArray(s.zonePlaces)?s.zonePlaces:[],rules:s.zoneRules&&typeof s.zoneRules==='object'?s.zoneRules:{}};}
 function zoneDow(d){return new Date(d+'T12:00:00Z').getUTCDay();}
@@ -141,24 +141,38 @@ async function zoneSave(){
 }
 
 /* ---------- ผู้ดูแล: การ์ดแจ้งเตือนลงเวลา ---------- */
-function remCfg(){var s=ST();return {i:s.remIn!==false,o:s.remOut!==false};}
+function remCfg(){var s=ST(),t=s.remT||{},ob=s.openBefore==null?30:s.openBefore,n=function(v,d){return v==null||isNaN(+v)?d:+v;};
+  return {i:s.remIn!==false,o:s.remOut!==false,t:{ib:Math.min(Math.max(n(t.ib,ob),0),ob),ia:n(t.ia,15),xb:n(t.xb,0),xa:n(t.xa,15)}};}
+/* ตัวเลือกนาที (ก่อนเข้างานไม่เกินเวลาที่เปิดให้ลงเวลา) */
+var REM_OPT={ib:[0,5,10,15,20,30,45,60],ia:[5,10,15,20,30,45,60],xb:[0,5,10,15,20,30],xa:[5,10,15,20,30,45,60]};
+function remSel(k,v,on,lbl){
+  var ob=ST().openBefore==null?30:ST().openBefore,l=REM_OPT[k].filter(function(x){return k!=='ib'||x<=ob;});
+  if(l.indexOf(v)<0){l.push(v);l.sort(function(a,b){return a-b;});}
+  return '<label class="remt"><span>'+lbl+'</span><select data-rf="'+k+'" aria-label="'+lbl+'"'+(on?'':' disabled')+'>'+
+    l.map(function(x){return '<option value="'+x+'"'+(x===v?' selected':'')+'>'+(x===0?'ตรงเวลา':x+' นาที')+'</option>';}).join('')+'</select></label>';
+}
+function remTxtIn(t){return (t.ib?'ก่อนเข้ากะ '+t.ib+' นาที':'ตอนถึงเวลาเข้างาน')+' และอีกครั้งเมื่อเลยเวลาเข้างาน '+t.ia+' นาทีแล้วยังไม่ลง';}
+function remTxtOut(t){return (t.xb?'ก่อนเลิกงาน '+t.xb+' นาที':'ตอนถึงเวลาเลิกงาน')+' และอีกครั้งเมื่อเลยเวลาเลิกงาน '+t.xa+' นาทีแล้วยังไม่ลง';}
 function remCard(){
-  var c=remCfg(),u=remUi,i=u.i==null?c.i:u.i,o=u.o==null?c.o:u.o,ob=ST().openBefore||30;
+  var c=remCfg(),u=remUi,i=u.i==null?c.i:u.i,o=u.o==null?c.o:u.o,t=u.t||c.t;
   var st=c.i||c.o?'<span class="chip zin">เปิดอยู่</span>':'<span class="chip mute">ปิดอยู่</span>';
   return '<section class="card stack" id="remCard"><h2>แจ้งเตือนลงเวลาเข้า-ออกงาน</h2>'+
     '<p class="muted small">ส่งถึงพนักงานคนที่อยู่กะนั้น (กระดิ่ง + แจ้งเตือนของเครื่อง) ผู้ดูแลไม่ได้รับ · คนที่ลา หรือคนทำแทนที่ไม่ต้องลงเวลา ไม่เตือน · พนักงานปิดของตัวเองได้ที่กระดิ่ง</p>'+
     '<p class="small">สถานะ: '+st+'</p>'+
-    '<div class="pref">'+swRow('rem-in-sw',i,'เตือนลงเวลาเข้างาน')+'<p class="muted small remh">ตอนเปิดให้ลงเวลา (ก่อนเข้ากะ '+ob+' นาที) และอีกครั้งเมื่อเลยเวลาเข้างาน 15 นาทีแล้วยังไม่ลง</p>'+
-    swRow('rem-out-sw',o,'เตือนลงเวลาออกงาน')+'<p class="muted small remh">ตอนถึงเวลาเลิกงาน และอีกครั้งเมื่อเลยเวลาเลิกงาน 15 นาทีแล้วยังไม่ลง</p></div>'+
+    '<div class="pref">'+swRow('rem-in-sw',i,'เตือนลงเวลาเข้างาน')+'<p class="muted small remh" id="remHIn">'+remTxtIn(t)+'</p>'+
+    '<div class="remts">'+remSel('ib',t.ib,i,'ก่อนเวลาเข้างาน')+remSel('ia',t.ia,i,'เลยเวลาเข้างาน (ยังไม่ลง)')+'</div>'+
+    swRow('rem-out-sw',o,'เตือนลงเวลาออกงาน')+'<p class="muted small remh" id="remHOut">'+remTxtOut(t)+'</p>'+
+    '<div class="remts">'+remSel('xb',t.xb,o,'ก่อนเวลาเลิกงาน')+remSel('xa',t.xa,o,'เลยเวลาเลิกงาน (ยังไม่ลง)')+'</div></div>'+
     (demoActive()?'<p class="small"><span class="chip late">Mode DEMO เปิดอยู่</span> ช่วงนี้เตือนในกระดิ่งอย่างเดียว ไม่เด้งที่มือถือ</p>':'')+
     '<div class="row">'+
     (u.msg?'<span class="ok" role="status">'+esc(u.msg)+'</span>':'')+(u.err?'<span class="err" role="alert">'+esc(u.err)+'</span>':'')+'</div></section>';
 }
 async function remSave(){
-  var c=remCfg(),u=remUi,i=u.i==null?c.i:u.i,o=u.o==null?c.o:u.o;u.err='';u.msg='';u.busy=true;rerenderSettings();
+  var c=remCfg(),u=remUi,i=u.i==null?c.i:u.i,o=u.o==null?c.o:u.o,t=u.t||c.t;u.err='';u.msg='';u.busy=true;rerenderSettings();
   try{
-    await rpc('admin_set_remind',{p_in:i,p_out:o});await loadAll();u.i=null;u.o=null;
-    u.msg=i||o?'บันทึกแล้ว':'ปิดแจ้งเตือนลงเวลาแล้ว';u.i=null;u.o=null;toast(u.msg,(i?'เตือนเข้างาน':'')+(i&&o?' · ':'')+(o?'เตือนออกงาน':'')||'ไม่มีการเตือน','ok');
+    await rpc('admin_set_remind',{p_in:i,p_out:o,p_in_before:t.ib,p_in_after:t.ia,p_out_before:t.xb,p_out_after:t.xa});await loadAll();
+    u.msg=i||o?'บันทึกแล้ว':'ปิดแจ้งเตือนลงเวลาแล้ว';u.i=null;u.o=null;u.t=null;
+    toast(u.msg,[i?'เข้างาน: '+remTxtIn(t):'',o?'ออกงาน: '+remTxtOut(t):''].filter(Boolean).join(' · ')||'ไม่มีการเตือน','ok');
   }catch(e){u.err=errMsg(e);}
   u.busy=false;renderAll();
 }
@@ -184,6 +198,12 @@ document.addEventListener('click',function(e){
     if(remUi.busy)return;var c=remCfg();if(a==='rem-in-sw')remUi.i=!(remUi.i==null?c.i:remUi.i);else remUi.o=!(remUi.o==null?c.o:remUi.o);remUi.msg='';
     remSave().then(function(){if(remUi.err){remUi.i=null;remUi.o=null;rerenderSettings();}});
   }
+},true);
+/* เลือกนาทีเตือน = บันทึกทันที (เหมือนสวิตช์ในการ์ดนี้) · บันทึกไม่ได้ → กลับค่าเดิม */
+document.addEventListener('change',function(e){
+  var t=e.target,k=t&&t.getAttribute&&t.getAttribute('data-rf');if(!k||!me||me.role!=='admin'||remUi.busy)return;
+  var c=remCfg(),v={ib:c.t.ib,ia:c.t.ia,xb:c.t.xb,xa:c.t.xa};v[k]=+t.value;remUi.t=v;remUi.msg='';
+  remSave().then(function(){if(remUi.err){remUi.t=null;rerenderSettings();}});
 },true);
 /* พิมพ์/วางในช่อง → เก็บในร่าง (ไม่วาดใหม่ทั้งการ์ด เคอร์เซอร์จะได้ไม่หาย) */
 document.addEventListener('input',function(e){
