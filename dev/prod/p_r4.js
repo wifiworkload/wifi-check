@@ -114,7 +114,10 @@ try{if(window.matchMedia)matchMedia('(prefers-color-scheme: dark)').addEventList
 /* ---------- 4) iOS: แป้นพิมพ์ไม่บังหน้าต่าง ---------- */
 (function(){
   var vv=window.visualViewport;if(!vv)return;
-  var fit=function(){var kb=Math.max(0,window.innerHeight-vv.height-vv.offsetTop);document.documentElement.style.setProperty('--kb',kb+'px');};
+  /* ยกพ้นแป้นพิมพ์เฉพาะตอนพิมพ์ในช่องข้อความของป๊อปอัปจริง ๆ (แถบที่อยู่เว็บหด/ขยายตอนเลื่อน ไม่นับ → ป๊อปอัปไม่ขยับขึ้นลงเอง) */
+  var typing=function(){var t=document.activeElement;return !!(t&&t.closest&&t.closest('section.spop.open')&&(t.tagName==='TEXTAREA'||(t.tagName==='INPUT'&&/^(text|search|password|email|tel|url|number)$/.test(t.type||'text'))));};
+  var fit=function(){var kb=typing()?Math.max(0,window.innerHeight-vv.height-vv.offsetTop):0;if(kb<80)kb=0;var v=kb+'px';if(document.documentElement.style.getPropertyValue('--kb')!==v)document.documentElement.style.setProperty('--kb',v);};
+  document.addEventListener('focusout',function(){setTimeout(fit,150);});
   vv.addEventListener('resize',fit);vv.addEventListener('scroll',fit);
   document.addEventListener('focusin',function(e){var t=e.target;if(!t||!t.closest||!t.closest('section.spop.open'))return;if(!/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))return;setTimeout(function(){fit();try{t.scrollIntoView({block:'center'});}catch(x){}},300);});
 })();

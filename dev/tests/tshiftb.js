@@ -45,6 +45,16 @@ for(const vp of [{width:1280,height:900},{width:390,height:844}]){
  ok(Math.abs(t2-t0)<3&&Math.abs(y2-y0)<3,tag+' picking a date does not jump to top (popup '+t0+'→'+t2+', page '+y0+'→'+y2+')');
  ok(await p.inputValue('#shbDs')==='08:30',tag+' times kept after picking a date');
  await p.click('#shbBox [data-act=dp]');await p.waitForTimeout(200);await p.click('[data-act=dp-pick][data-d="2026-12-18"]');await p.waitForTimeout(300);
+ // ป๊อปอัปไม่ไหลตามนิ้ว: เลื่อนเกินสุดแล้วหน้าข้างหลังไม่เลื่อน · กล่องไม่ขยับ · ไม่ยกหนีแป้นพิมพ์ถ้าไม่ได้พิมพ์
+ {const box0=await p.evaluate(()=>{const s=document.querySelector('#main section.spop.open').getBoundingClientRect();return [s.left,s.top,s.right,s.bottom].map(Math.round).join(',');});
+  await p.mouse.move(vp.width/2,vp.height-120);for(let i=0;i<6;i++){await p.mouse.wheel(0,600);await p.waitForTimeout(60);}await p.mouse.wheel(300,0);await p.waitForTimeout(200);
+  const r=await p.evaluate(()=>{const s=document.querySelector('#main section.spop.open'),b=s.getBoundingClientRect();return {y:window.scrollY,x:window.scrollX,sl:s.scrollLeft,box:[b.left,b.top,b.right,b.bottom].map(Math.round).join(','),ov:getComputedStyle(document.documentElement).overflow,os:getComputedStyle(s).overscrollBehaviorY};});
+  ok(r.y===0&&r.x===0&&r.sl===0,tag+' swiping past the end does not move the page behind ('+r.y+','+r.x+','+r.sl+')');
+  ok(r.box===box0,tag+' popup box stays in place ('+box0+' → '+r.box+')');
+  ok(r.ov==='hidden'&&r.os==='contain',tag+' page behind locked while popup open ('+r.ov+','+r.os+')');
+  await p.focus('#shbDs');await p.evaluate(()=>window.visualViewport&&window.visualViewport.dispatchEvent(new Event('resize')));await p.waitForTimeout(100);
+  ok(await p.evaluate(()=>document.documentElement.style.getPropertyValue('--kb')||'0px')==='0px',tag+' time box does not lift popup');
+  await p.evaluate(()=>document.activeElement.blur());}
  // ปุ่มลัด 08.00
  await p.click('[data-act=shb-pre][data-v="08:00"]');await p.waitForTimeout(100);
  ok(await p.inputValue('#shbDs')==='08:00'&&await p.inputValue('#shbDe')==='20:00'&&await p.inputValue('#shbNs')==='20:00'&&await p.inputValue('#shbNe')==='08:00',tag+' quick pick 08.00–20.00 / 20.00–08.00');
@@ -71,7 +81,8 @@ for(const vp of [{width:1280,height:900},{width:390,height:844}]){
  ok(await p.evaluate(()=>window.__mockdb.shift_times.length)===0&&!(await box()).includes('ตั้งแต่'),tag+' cancel removes the scheduled change');
  await p.click('[data-act=shb-edit]');await p.click('[data-act=shb-pre][data-v="08:00"]');await p.click('[data-act=shb-save]');await yes();
  ok(await p.evaluate(()=>window.__mockdb.shift_times.length)===2,tag+' set again');
- await closeSet(); await logout();
+ await closeSet(); ok(await p.evaluate(()=>getComputedStyle(document.documentElement).overflow)!=='hidden',tag+' page scroll unlocked after closing popup');
+ await logout();
  // ---------- พนักงานทีม B ----------
  const who=await p.evaluate(()=>{const d='2026-12-18';const ov=window.__mockdb.overrides.find(o=>o.work_date===d&&o.shift_id==='B1');return null;});
  await login('prasert','Temp1234!');

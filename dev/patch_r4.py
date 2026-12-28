@@ -28,6 +28,9 @@ css="""
 #bkCard .btn{display:inline-flex;align-items:center;gap:8px}#bkCard .btn svg{width:18px;height:18px}
 /* iOS: หน้าต่างแบบแผ่นล่างยกขึ้นพ้นแป้นพิมพ์ */
 @media (max-width:720px){section.spop.open{bottom:var(--kb,0px)!important;max-height:calc(88vh - var(--kb,0px))!important}}
+/* ป๊อปอัปไม่ไหลตามนิ้ว (28 ธ.ค. 2569): เลื่อนสุดแล้วไม่ลากหน้าข้างหลัง · ไม่เลื่อนซ้าย-ขวาทั้งกล่อง · หน้าข้างหลังล็อกไว้ระหว่างเปิด */
+section.spop.open{overscroll-behavior:contain;overflow-x:hidden}
+html:has(section.spop.open),html:has(section.spop.open) body{overflow:hidden;overscroll-behavior:none}
 """
 rep('#dpbox .overlay{z-index:50}','#dpbox .overlay{z-index:50}'+css)
 open(S+'app_src.html','w',encoding='utf-8').write(s);print('r4 patch ok')
