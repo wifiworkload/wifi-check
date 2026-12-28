@@ -9,7 +9,7 @@
 var BK_TABLES=[
   ['profiles','บัญชีผู้ใช้'],['attendance','ลงเวลา'],['attendance_locations','ตำแหน่งเข้าออก'],['overrides','หยุด-ทำแทน'],
   ['leaves','การลา'],['leave_quota','สิทธิ์วันลา'],['leave_quota_log','ประวัติสิทธิ์วันลา'],['rota_periods','หมุนกะทีม A'],
-  ['rota_b','รอบทีม B'],['shift_times','เวลากะ'],['holidays','วันหยุด'],['settings','ตั้งค่า'],['notifications','แจ้งเตือน']
+  ['rota_b','รอบทีม B'],['shift_times','เวลากะ'],['shift_day_times','กะฉุกเฉิน'],['holidays','วันหยุด'],['settings','ตั้งค่า'],['notifications','แจ้งเตือน']
 ];
 var BK_SKIP={avatar:1,prefs:1}; // รูป (ข้อมูลยาว) และธีมส่วนตัว ไม่ต้องสำรอง
 var bkUi={busy:false,msg:'',err:'',prog:''};
