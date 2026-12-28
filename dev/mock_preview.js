@@ -249,7 +249,7 @@ window.supabase={createClient:function(){return {
     // จำลอง: __revoked = ถูกออกจากระบบจากเครื่องอื่น (ต่ออายุไม่ได้) · __expiredOnce = หมดอายุครั้งเดียว ต่ออายุแล้วใช้ได้
     refreshSession:function(){window.__calls.push(['refresh']);if(window.__revoked||!session)return Promise.resolve({data:{session:null},error:{message:'Invalid Refresh Token: Refresh Token Not Found'}});window.__expiredOnce=false;return Promise.resolve({data:{session:{user:{id:session.uid}}},error:null});}},
   from:function(t){return new Q(t);},
-  rpc:function(n,a){window.__calls.push(['rpc',n,a]);try{var d=RPC[n](a||{});return Promise.resolve({data:d,error:null});}catch(e){return Promise.resolve(fail(e.message));}},
+  rpc:function(n,a){window.__calls.push(['rpc',n,a]);if(window.__revoked||window.__expiredOnce)return Promise.resolve({data:null,status:401,error:{code:'42501',message:'permission denied for function '+n}});try{var d=RPC[n](a||{});return Promise.resolve({data:d,error:null});}catch(e){return Promise.resolve(fail(e.message));}},
   functions:{invoke:function(n,o){window.__calls.push(['fn',n,o.body]);var b=o.body;
     if(window.__revoked||window.__expiredOnce){return Promise.resolve({data:null,error:{message:'Edge Function returned a non-2xx status code',context:{status:401,json:function(){return Promise.resolve({error:'ยังไม่ได้ล็อกอิน'});}}}});}
     var okPw=function(x){return typeof x==='string'&&/^[\x21-\x7E]{8,72}$/.test(x);},err=function(m){return Promise.resolve({data:null,error:{message:m,context:{json:function(){return Promise.resolve({error:m});}}}});};

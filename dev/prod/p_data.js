@@ -38,8 +38,16 @@ function sessionLost(){
     loginMsg='การเข้าสู่ระบบหมดอายุ (อาจออกจากระบบจากเครื่องอื่น) กรุณาเข้าสู่ระบบใหม่';renderAll();
   },1500);
 }
-async function rpc(name,args){
+/* คำขอถูกส่งแบบ "ไม่ได้ล็อกอิน" (การล็อกอินของเครื่องนี้หมดอายุ) */
+function authGone(r){var e=r.error||{},m=String(e.message||'');return r.status===401||e.code==='PGRST301'||e.code==='PGRST303'||/^permission denied for function|JWT expired|invalid JWT/i.test(m);}
+async function rpc(name,args,again){
   var r=await sb.rpc(name,args||{});
+  if(r.error&&authGone(r)){
+    if(!again){var rf=null;try{rf=await sb.auth.refreshSession();}catch(e){}if(rf&&rf.data&&rf.data.session&&!rf.error)return rpc(name,args,true);}
+    else{var gs=null;try{gs=await sb.auth.getSession();}catch(e){}if(gs&&gs.data&&gs.data.session)throw r.error;}
+    sessionLost();
+    throw new Error('การเข้าสู่ระบบของเครื่องนี้หมดอายุ กรุณาเข้าสู่ระบบใหม่');
+  }
   if(r.error)throw r.error;
   return Array.isArray(r.data)?r.data[0]:r.data;
 }

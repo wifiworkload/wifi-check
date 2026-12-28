@@ -124,7 +124,7 @@ function rotaBCard(){
   var bfx=(fut||b)&&(fut||b).fixed;
   var status=b||fut?'<p>'+(b?'ใช้รอบ 2 สัปดาห์อยู่':'ตอนนี้ยังทำ ศ.–จ. ทุกสัปดาห์')+(bfx?' · ล็อกกะ ไม่สลับกลางวัน–กลางคืน':'')+(fut?' · รอบใหม่เริ่ม <b>'+esc(thDate(fut.start,{weekday:'long',day:'numeric',month:'long',year:'numeric'}))+'</b>':'')+'</p>':'<p class="alert-y">ยังไม่ได้ตั้งรอบ ตอนนี้ทีม B ทำ ศ.–จ. ทุกสัปดาห์ และอยู่กะเดิม</p>';
   if(!rotaBEdit)return '<section class="card stack">'+head+status+'<h3>ช่วงทำงานข้างหน้า</h3>'+table+'<div class="row"><button class="btn'+(b||fut?' sec':'')+'" data-act="rotab-edit">'+(b||fut?'แก้ไขรอบทีม B':'ตั้งรอบทีม B')+'</button></div><div class="err" id="rotaBErr" role="alert"></div></section>';
-  var cd=b||fut,curDay=cd?cd.day:'',curNight=cd?cd.night:'';
+  var cd=fut||b,curDay=cd?cd.day:'',curNight=cd?cd.night:''; // รอบที่ตั้งไว้ล่วงหน้ามาก่อน (ตรงกับวันเริ่มที่เลือกไว้)
   if(rotaBFix===null)rotaBFix=!!(fut||b)&&!!(fut||b).fixed;
   if(!cd){var e1=teamB.find(function(e){return e.shift==='B1';}),e2=teamB.find(function(e){return e.shift==='B2';});curDay=e1?e1.id:'';curNight=e2?e2.id:'';}
   var opt=function(sel){return '<option value="">— ว่าง —</option>'+teamB.map(function(e){return '<option value="'+e.id+'"'+(e.id===sel?' selected':'')+'>'+esc(e.name)+'</option>';}).join('');};

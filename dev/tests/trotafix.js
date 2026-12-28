@@ -58,6 +58,15 @@ for(const vp of [{width:1280,height:900},{width:390,height:844}]){
  ok(st.includes('ไม่สลับ'),tag+' B: status says no swap');
  await p.click('[data-act=rotab-edit]');await p.waitForTimeout(150);
  ok(await p.isChecked('#rotaBFix'),tag+' B: editor remembers the lock');
+ // เลือกคนใหม่ (สลับคน) → บันทึก → เปิดแก้ไขอีกครั้งต้องเห็นคนที่เพิ่งเลือก ไม่ใช่ของรอบปัจจุบัน
+ {const o=await p.$$eval('#rotaBDay option',os=>os.map(x=>x.value).filter(Boolean));const d0=await p.inputValue('#rotaBDay'),n0=await p.inputValue('#rotaBNight');
+  const nd=n0||o.find(v=>v!==d0)||o[0],nn=d0&&d0!==nd?d0:'';
+  await p.selectOption('#rotaBDay',nd);await p.selectOption('#rotaBNight',nn);await p.click('[data-act=rotab-save]');await yes();
+  await p.click('[data-act=rotab-edit]');await p.waitForTimeout(150);
+  const d1=await p.inputValue('#rotaBDay'),n1=await p.inputValue('#rotaBNight');
+  ok(d1===nd&&n1===nn,tag+' B: editor shows the people just saved ('+[nd,nn]+' → '+[d1,n1]+')');
+  const db=await p.evaluate(()=>{const r=(window.__mockdb.rota_b||[]).slice().sort((a,b)=>a.start_date<b.start_date?-1:1).pop();return r&&[r.b_day||'',r.b_night||''].join(',');});
+  ok(db===[nd,nn].join(','),tag+' B: saved in database ('+db+')');}
  await p.click('[data-act=rotab-cancel]');
  if(tag==='m'){await openSet('rota');await p.click('[data-act=rota-edit]');await p.waitForTimeout(150);const ed=await p.$('#rotaEd');await ed.scrollIntoViewIfNeeded();await p.screenshot({path:S+'rotafix_m.png'});}
  await p.close();
