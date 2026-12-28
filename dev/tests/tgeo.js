@@ -68,6 +68,20 @@ for(const mode of ['ok','denied','unreadable','osmfail']){
   const home=await p.textContent('#main');
   ok(!home.includes('ตำแหน่งเข้างาน')&&!home.includes('ถนนทดสอบ')&&!home.includes('13.731')&&!(await p.$('#main .ioloc')),mode+': staff home does NOT show the location');
   ok(/เข้างานสำเร็จ/.test(home),mode+': success message still shown after location is saved');
+  // กันโกง (loc_lock): ตำแหน่งบันทึกตอนกดแล้ว ส่งทับทีหลังไม่ได้ · ชื่อสถานที่เติมได้ครั้งเดียว · ส่งตำแหน่งออกงานก่อนออกงานไม่ได้
+  if(L&&!L.none){
+    const att=await p.evaluate(()=>{const d=window.__mockdb,me=d.profiles.find(x=>x.username==='malee');return d.attendance.filter(x=>x.emp===me.id&&!x.check_out).pop().id;});
+    const atk=await p.evaluate(async id=>{const c=window.supabase.createClient();
+      const r1=await c.rpc('set_my_location',{p_att:id,p_kind:'in',p_status:'ok',p_lat:13.9,p_lng:100.9,p_acc:3,p_place:'สำนักงานใหญ่ (ปลอม)'});
+      const r2=await c.rpc('set_my_location',{p_att:id,p_kind:'in',p_status:'denied',p_place:'ที่อื่น'});
+      const r3=await c.rpc('set_my_location',{p_att:id,p_kind:'out',p_status:'ok',p_lat:13.9,p_lng:100.9,p_acc:3});
+      return {e3:r3.error?r3.error.message:''};},att);
+    const A=await lastIn(p);
+    ok(A.status===L.status&&A.lat===L.lat&&A.lng===L.lng&&A.acc===L.acc,mode+': sending a new location later does NOT change the saved coords/status');
+    if(mode==='osmfail')ok(A.place==='สำนักงานใหญ่ (ปลอม)',mode+': empty place name can be filled once only (2nd try ignored)');
+    else ok(A.place===L.place,mode+': place name cannot be replaced');
+    ok(/หมดเวลาบันทึกตำแหน่ง/.test(atk.e3)&&!(await p.evaluate(id=>(window.__mockdb.locs||[]).some(l=>l.att_id===id&&l.kind==='out'),att)),mode+': cannot send a check-out location before checking out');
+  }
   // แจ้งเตือนเข้างาน → ส่งหาผู้ดูแลเท่านั้น (to_ids ว่าง) · พนักงานไม่เห็น
   const nIn=await p.evaluate(()=>window.__mockdb.notifications.filter(n=>n.title==='ลงเวลาเข้างาน'||n.title==='เข้างานสาย').pop()||null);
   ok(nIn&&nIn.to_ids.length===0&&(nIn.title==='เข้างานสาย'||(/เข้างานเวลา \d\d\.\d\d · กะ /.test(nIn.body))),mode+': check-in notifies admins only ('+(nIn&&nIn.body)+')');
@@ -84,6 +98,8 @@ for(const mode of ['ok','denied','unreadable','osmfail']){
   // ผู้ดูแลเปิดรายละเอียดกะ → เห็นตำแหน่ง + ลิงก์แผนที่
   if(mode==='ok'||mode==='unreadable'){
     await p.click('[data-act=theme]');await p.click('[data-act=logout-ask]');await p.click('.thout [data-act=logout]');await p.waitForTimeout(300);
+    // สถานที่ของเขตลงเวลา ห่างจากพิกัดที่ทดสอบ ~8 กม. → ผู้ดูแลเห็น "นอกเขต"
+    await p.evaluate(()=>{window.__mockdb.settings[0].zone_places=[{name:'สำนักงานทดสอบ',lat:13.80,lng:100.60,r:200}];});
     await p.fill('#lu','admin');await p.fill('#lp','Admin@2026');await p.click('#lbtn');await p.waitForTimeout(800);
     await p.click('[data-act=bell]');await p.waitForTimeout(300);
     ok(/เข้างานเวลา|เข้างานสาย/.test(await p.evaluate(()=>document.body.innerText)),mode+': admin bell shows the check-in notice');
@@ -98,7 +114,8 @@ for(const mode of ['ok','denied','unreadable','osmfail']){
       ok(dt.includes('ตำแหน่งเข้างาน')&&dt.includes('ตำแหน่งออกงาน')&&dt.includes('ถนนทดสอบ'),mode+': admin sees check-in/out location in shift details');
       const href=await p.$eval('a.maplink',e=>e.href).catch(()=>'');
       ok(/google\.com\/maps\?q=13\.731000,100\.567000/.test(href),mode+': map link opens the coordinates ('+href+')');
-    }else ok(dt.includes('อ่านค่าตำแหน่งไม่ได้'),mode+': admin sees "could not read location"');
+      ok(/นอกเขต/.test(dt)&&/ห่าง สำนักงานทดสอบ 8\.\d กม\./.test(dt),mode+': admin sees "outside zone, N km from the place" from the saved coords');
+    }else{ok(dt.includes('อ่านค่าตำแหน่งไม่ได้'),mode+': admin sees "could not read location"');ok(!/นอกเขต|ในเขต/.test(dt),mode+': no zone chip without coords');}
   }
   await ctx.close();
 }

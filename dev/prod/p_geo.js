@@ -1,7 +1,8 @@
 /* ตำแหน่งตอนเข้า/ออกงาน
    1) เปิดหน้าต่างยืนยันเข้า/ออกงาน → ขอพิกัดจากเครื่อง (navigator.geolocation)
    2) แปลงพิกัดเป็นชื่อสถานที่ด้วย OpenStreetMap (Nominatim, ภาษาไทย)
-   3) กดยืนยันสำเร็จ → บันทึกผ่าน set_my_location (ตาราง attendance_locations: เห็นได้เฉพาะผู้ดูแล — พนักงานไม่เห็นตำแหน่งของตัวเอง)
+   3) กดยืนยัน → check_in/check_out บันทึกพิกัด/สถานะทันที (ตาราง attendance_locations ครั้งเดียว แก้ทีหลังไม่ได้ · เห็นได้เฉพาะผู้ดูแล)
+      แล้ว set_my_location เติมได้แค่ชื่อสถานที่ ครั้งเดียว ภายใน 5 นาที (migration loc_lock)
    ไม่อนุญาต/หาไม่เจอ ก็ยังลงเวลาได้ แต่บันทึกสถานะไว้ให้ผู้ดูแลเห็น
    (หน้าตัวอย่างใช้ window.__geoMock แทนเครื่องจริง) */
 var geo=null;
@@ -84,7 +85,14 @@ function locHtml(L,withMap){
   if(!L)return '';
   if(L.status!=='ok')return '<span class="chip late">'+geoBad(L.status)+'</span>';
   return (L.place?'<span class="locp">'+esc(L.place)+'</span>':'<span class="tnum">'+geoCoords(L)+'</span>')+' <span class="muted small tnum">±'+(L.acc||0)+' ม.</span>'+
-    (withMap?' <a class="maplink" href="'+geoMap(L)+'" target="_blank" rel="noopener">ดูแผนที่</a>':'');
+    (withMap?' <a class="maplink" href="'+geoMap(L)+'" target="_blank" rel="noopener">ดูแผนที่</a>':'')+locZone(L);
+}
+/* ผู้ดูแล: ในเขต/นอกเขต คิดจากพิกัดที่บันทึกตอนกด (ชื่อสถานที่มาจากเครื่องพนักงาน พิกัดคือสิ่งที่เชื่อได้กว่า) */
+function locDist(m){return m<1000?m+' ม.':(m/1000).toFixed(m<10000?1:0)+' กม.';}
+function locZone(L){
+  if(!L||L.status!=='ok'||L.lat==null||!zoneCfg().places.length)return '';
+  var h=zoneHit(L);
+  return h.ok?'<br><span class="chip zin">ในเขต</span> <span class="small">'+esc(h.name)+'</span>':'<br><span class="chip off">นอกเขต</span> <span class="small">ห่าง '+esc(h.name)+' '+locDist(h.dist)+'</span>';
 }
 function locRows(a){
   var h='';if(!geoAdm())return h;

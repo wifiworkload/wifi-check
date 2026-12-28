@@ -982,6 +982,10 @@
 "คัดลอกแล้ว": "Copied",
 "อ่านไฟล์ Excel ไม่ได้": "Couldn't read the Excel file",
 "<section class=\"card\"><p class=\"err\">โหลดระบบไม่สำเร็จ กรุณาตรวจสอบอินเทอร์เน็ตแล้วรีเฟรชหน้านี้</p></section>": "<section class=\"card\"><p class=\"err\">The system failed to load. Check your internet connection and refresh this page</p></section>",
+" กม.": " km",
+" ม.": " m",
+"<br><span class=\"chip off\">นอกเขต</span> <span class=\"small\">ห่าง ": "<br><span class=\"chip off\">Outside zone</span> <span class=\"small\">Distance to ",
+"<br><span class=\"chip zin\">ในเขต</span> <span class=\"small\">": "<br><span class=\"chip zin\">Inside zone</span> <span class=\"small\">",
 "__data__": {
 "ยกเลิกการหยุด": "Day off cancelled",
 " กลับมาทำงานตามปกติ ": " back to the regular shift ",
