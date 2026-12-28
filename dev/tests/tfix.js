@@ -1,9 +1,10 @@
+// ล็อกนาฬิกา พ. 16 ธ.ค. 2569 09.00 (การลา lv2 อยู่ 5 วันข้างหน้า — ช่วงปีใหม่เป็นวันหยุดทีม A ทำให้ไม่มีกะให้ทำแทน)
 // บั๊กที่แก้ใน patch_fix: ลืมออกงาน · รายงานก่อนเริ่มข้อมูล · เตือนลบพนักงาน · ข้อความ Push · ผู้ดูแลยกเลิกการลา
 const {chromium}=require('playwright');const S=require('path').join(__dirname,'..')+'/';
 (async()=>{const b=await chromium.launch();const errs=[];
 const ok=(c,m)=>{console.log((c?'ok   ':'FAIL ')+m);if(!c)errs.push('FAIL: '+m);};
 const login=async(p,u,pw)=>{await p.fill('#lu',u);await p.fill('#lp',pw);await p.click('#lbtn');await p.waitForTimeout(700);};
-const open=async(vp)=>{const p=await b.newPage({viewport:vp});p.on('pageerror',e=>errs.push(e.message));await p.goto('file://'+S+'preview_detail.html');await p.waitForTimeout(500);return p;};
+const open=async(vp)=>{const p=await b.newPage({viewport:vp});p.on('pageerror',e=>errs.push(e.message));await p.clock.install({time:new Date('2026-12-16T09:00:00+07:00')});await p.goto('file://'+S+'preview_detail.html');await p.waitForTimeout(500);return p;};
 
 // 1) ลืมออกงาน: กะเมื่อ 2–5 วันก่อนของ malee ค้างไม่ได้ออก
 let p=await open({width:390,height:844});
